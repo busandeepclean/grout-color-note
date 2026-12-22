@@ -1,0 +1,4159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>부산딥클린 - 줄눈 색상 미팅·보관함</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#1E293B',
+              900: '#0F172A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 기본 타이포그래피 및 모바일 터치 최적화 */
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    /* 바텀시트 부드러운 열림/닫힘 애니메이션 */
+    .sheet-backdrop {
+      transition: opacity 0.22s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-closed .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sheet-closed .sheet-panel {
+      transform: translateY(100%);
+    }
+    /* 스크롤바 숨김 유틸리티 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 모달 열림 시 배경 스크롤 잠금 보조 */
+    body.modal-open {
+      overflow: hidden;
+    }
+    /* 색상 순서 드래그 앤 드롭 스타일 */
+    .drag-handle {
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    .dragging-item {
+      opacity: 0.94;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      border-color: #2563EB !important;
+      background-color: #EFF6FF !important;
+      position: relative;
+      z-index: 40;
+    }
+    .drop-target-above {
+      box-shadow: 0 -3px 0 0 #2563EB;
+    }
+    .drop-target-below {
+      box-shadow: 0 3px 0 0 #2563EB;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+  <!-- 모바일 최적화 메인 컨테이너 -->
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-xl relative flex flex-col">
+
+    <!-- 상단 고정 헤더 -->
+    <header class="sticky top-0 z-30 bg-[#1E293B] text-white px-3.5 py-3 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-base font-extrabold tracking-tight truncate">부산딥클린</h1>
+          <p class="text-[11px] text-slate-300 font-medium truncate">줄눈 색상 미팅 · 전달 · 보관함</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onclick="openRecordsModal()"
+            class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-[11px] font-extrabold flex items-center gap-1 transition"
+            aria-label="미팅 보관함 열기"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+            </svg>
+            <span>보관함</span>
+            <span id="headerRecordCount" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold leading-tight">0</span>
+          </button>
+          <button
+            type="button"
+            onclick="openManageModal()"
+            class="min-h-[38px] px-2 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-[11px] font-bold flex items-center gap-1 transition"
+            aria-label="색상 및 자재 관리"
+          >
+            <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>색상</span>
+          </button>
+          <button
+            type="button"
+            onclick="requestReset()"
+            class="min-h-[38px] px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-600 hover:bg-slate-700 active:scale-95 text-[11px] font-bold text-slate-200 transition"
+          >
+            초기화
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="flex-1 px-3.5 py-4 space-y-5">
+
+      <!-- 저장된 기록 수정 중 안내 배너 -->
+      <div id="editingRecordBanner" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 shadow-sm">
+        <div class="min-w-0">
+          <div class="text-[10px] font-extrabold text-amber-700">보관된 미팅 기록 수정 중</div>
+          <div id="editingRecordLabel" class="text-xs font-extrabold text-amber-950 truncate"></div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onclick="saveCurrentMeetingRecord({ forceNew: true })"
+            class="px-2 py-1.5 rounded-lg bg-white border border-amber-300 text-[10px] font-extrabold text-amber-900 active:scale-95"
+          >
+            사본저장
+          </button>
+          <button
+            type="button"
+            onclick="startNewMeetingClean()"
+            class="px-2 py-1.5 rounded-lg bg-amber-500 text-white text-[10px] font-extrabold active:scale-95"
+          >
+            새 미팅
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. 기본 정보 입력 영역 (접기/펼치기 지원) -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <button
+          type="button"
+          onclick="toggleBasicInfo()"
+          class="w-full px-4 py-3 flex items-center justify-between bg-slate-50/80 border-b border-slate-100 text-left"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+            <span class="text-sm font-bold text-slate-800 shrink-0">현장 기본 정보</span>
+            <span id="basicInfoSummary" class="text-xs text-slate-500 font-medium truncate max-w-[160px]"></span>
+          </div>
+          <svg id="basicInfoChevron" class="w-5 h-5 text-slate-500 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div id="basicInfoBody" class="p-4 space-y-3">
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label for="workDate" class="block text-xs font-bold text-slate-600 mb-1">시공 날짜</label>
+              <input
+                id="workDate"
+                type="date"
+                onchange="updateBasicSummary()"
+                class="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label for="siteName" class="block text-xs font-bold text-slate-600 mb-1">아파트명 / 동·호수</label>
+              <input
+                id="siteName"
+                type="text"
+                placeholder="예: 퀸즈타운W사하 101동 1201호"
+                oninput="updateBasicSummary()"
+                class="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label for="customerPhone" class="block text-xs font-bold text-slate-600 mb-1">고객 연락처 <span class="font-normal text-slate-400">(문자 전송 시 자동 입력)</span></label>
+              <input
+                id="customerPhone"
+                type="tel"
+                inputmode="numeric"
+                placeholder="010-0000-0000"
+                oninput="formatPhoneInput(this)"
+                class="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label for="fieldMemo" class="block text-xs font-bold text-slate-600 mb-1">미팅 특이사항 메모 <span class="font-normal text-slate-400">(선택)</span></label>
+              <textarea
+                id="fieldMemo"
+                rows="2"
+                placeholder="현장 특이사항, 주차 안내, 고객 요청사항 등을 기록하세요."
+                class="w-full p-3 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 공간별 선택 UI -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-base font-extrabold text-slate-900">시공 공간 · 색상 선택</h2>
+          <span class="text-xs font-semibold text-slate-500">터치해 종류·색상 선택</span>
+        </div>
+
+        <!-- 카테고리별 공간 리스트 컨테이너 (JS 렌더링) -->
+        <div id="spacesContainer" class="space-y-4"></div>
+
+        <!-- 공간 직접 추가 버튼 & 입력 영역 -->
+        <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-3">
+          <div id="addSpaceToggleArea">
+            <button
+              type="button"
+              onclick="showAddSpaceForm()"
+              class="w-full min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold text-sm flex items-center justify-center gap-1.5 transition"
+            >
+              <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>공간 추가 (다용도실, 주방 바닥 등)</span>
+            </button>
+          </div>
+          <div id="addSpaceForm" class="hidden space-y-2.5">
+            <div class="flex gap-2">
+              <input
+                id="newSpaceInput"
+                type="text"
+                placeholder="추가할 공간명 입력 (예: 다용도실)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSpace();}"
+                class="flex-1 min-h-[46px] px-3.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <button
+                type="button"
+                onclick="addCustomSpace()"
+                class="min-h-[46px] px-4 rounded-xl bg-blue-600 text-white text-sm font-bold active:scale-95 transition shrink-0"
+              >
+                추가
+              </button>
+            </div>
+            <button
+              type="button"
+              onclick="hideAddSpaceForm()"
+              class="w-full py-1.5 text-xs font-semibold text-slate-500"
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 하단 안내 문구 옵션 -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <h2 class="text-sm font-extrabold text-slate-900">전달 시 포함할 안내 문구</h2>
+        </div>
+
+        <div class="space-y-3">
+          <!-- 토글 1: 아스팍샤인 건조 안내 (기본 ON, 아스팍샤인 선택 시 자동 포함) -->
+          <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <div class="space-y-0.5">
+              <div class="text-sm font-bold text-slate-800">아스팍샤인 건조 안내 포함</div>
+              <p class="text-xs text-slate-500 leading-relaxed">가벼운 보행 1시간, 물 사용 3시간 이후 가능 (당일 반나절~하루 여유 건조 권장 · 아스팍샤인 선택 시 자동 포함)</p>
+            </div>
+            <input id="optDryGuide" type="checkbox" checked class="mt-1 w-5 h-5 accent-emerald-600 rounded shrink-0" />
+          </label>
+
+          <!-- 토글 2: 관리 주의사항 (기본 OFF) -->
+          <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <div class="space-y-0.5">
+              <div class="text-sm font-bold text-slate-800">관리 주의사항 포함</div>
+              <p class="text-xs text-slate-500 leading-relaxed">중성세제와 부드러운 스펀지로 관리해 주세요.</p>
+            </div>
+            <input id="optCareGuide" type="checkbox" class="mt-1 w-5 h-5 accent-emerald-600 rounded shrink-0" />
+          </label>
+
+          <!-- 토글 3: 실리콘 오염방지(실오방) 비권장 안내 (기본 OFF) -->
+          <label class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <div class="space-y-0.5">
+              <div class="text-sm font-bold text-slate-800">실리콘 오염방지(실오방) 비권장 안내</div>
+              <p class="text-xs text-slate-500 leading-relaxed">기본 비권장 원칙이며, 고객 요청 시에만 별도 상담 진행됩니다.</p>
+            </div>
+            <input id="optSiliconeGuide" type="checkbox" class="mt-1 w-5 h-5 accent-emerald-600 rounded shrink-0" />
+          </label>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 4. 하단 고정 액션 바 (Sticky Footer) -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 pointer-events-none">
+      <div class="max-w-md mx-auto bg-white/95 backdrop-blur border-t border-slate-200 px-3.5 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] pointer-events-auto flex items-center gap-2">
+        <div class="shrink-0 pr-1">
+          <div class="text-[10px] font-bold text-slate-500 leading-tight">선택 공간</div>
+          <div class="text-base font-extrabold text-blue-600 leading-tight"><span id="selectedCount">0</span>곳</div>
+        </div>
+        <button
+          id="btnQuickSave"
+          type="button"
+          onclick="saveCurrentMeetingRecord()"
+          class="min-h-[48px] px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 active:scale-[0.98] text-emerald-800 font-extrabold text-xs flex items-center justify-center gap-1 shrink-0 transition"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span id="quickSaveLabel">보관 저장</span>
+        </button>
+        <button
+          type="button"
+          onclick="openPreviewModal()"
+          class="flex-1 min-h-[48px] px-3 rounded-xl bg-[#1E293B] hover:bg-slate-800 active:scale-[0.98] text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-1.5 transition"
+        >
+          <span>미리보기 / 전달</span>
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- =========================================================
+       단계별 선택 바텀시트 모달 (공간 -> 줄눈 종류 -> 줄눈 색상)
+       ========================================================= -->
+  <div id="selectionSheet" class="fixed inset-0 z-50 sheet-closed pointer-events-none" aria-hidden="true">
+    <!-- 배경 딤 -->
+    <div onclick="closeSelectionSheet()" class="sheet-backdrop fixed inset-0 bg-slate-900/60"></div>
+
+    <!-- 시트 본체 -->
+    <div class="sheet-panel fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white rounded-t-3xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+      <!-- 상단 핸들 및 헤더 -->
+      <div class="px-5 pt-3 pb-3 border-b border-slate-100 shrink-0">
+        <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-3"></div>
+        <div class="flex items-center justify-between">
+          <div class="min-w-0 pr-2">
+            <span id="sheetStepBadge" class="inline-block px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[11px] font-extrabold mb-1">STEP 1 / 2</span>
+            <h3 id="sheetSpaceTitle" class="text-lg font-extrabold text-slate-900 truncate">현관 바닥</h3>
+          </div>
+          <button
+            type="button"
+            onclick="closeSelectionSheet()"
+            class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 active:scale-95 shrink-0"
+            aria-label="닫기"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 단계 전환 탭 -->
+        <div class="grid grid-cols-2 gap-2 mt-3 bg-slate-100 p-1 rounded-xl">
+          <button
+            id="tabStep1"
+            type="button"
+            onclick="goToSheetStep(1)"
+            class="py-2 rounded-lg text-xs font-extrabold transition"
+          >
+            1. 줄눈 종류 선택
+          </button>
+          <button
+            id="tabStep2"
+            type="button"
+            onclick="goToSheetStep(2)"
+            class="py-2 rounded-lg text-xs font-extrabold transition"
+          >
+            2. 줄눈 색상 선택
+          </button>
+        </div>
+      </div>
+
+      <!-- 바텀시트 스크롤 콘텐츠 -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- STEP 1: 줄눈 종류 선택 -->
+        <div id="sheetStep1Content" class="space-y-3">
+          <!-- 편의 기능: 이전 선택 그대로 적용 & 선택 해제 -->
+          <div class="space-y-2">
+            <div id="quickApplyArea" class="hidden">
+              <button
+                type="button"
+                onclick="applyLastSelection()"
+                class="w-full min-h-[52px] px-4 py-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-900 flex items-center justify-between gap-2 active:scale-[0.98] transition"
+              >
+                <div class="text-left min-w-0">
+                  <div class="text-[11px] font-extrabold text-emerald-700">이전 선택 그대로 적용</div>
+                  <div id="quickApplyText" class="text-sm font-extrabold truncate"></div>
+                </div>
+                <span id="quickApplyChip" class="w-7 h-7 rounded-full border-2 border-slate-300 shadow-sm shrink-0"></span>
+              </button>
+            </div>
+            <div id="sheetClearArea" class="hidden">
+              <button
+                type="button"
+                onclick="clearActiveSpaceSelection()"
+                class="w-full min-h-[44px] px-4 py-2 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+              >
+                <span>✕ 이 공간 선택 해제</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-xs font-bold text-slate-500 px-1">시공할 줄눈 자재 종류를 터치하세요</div>
+          <div id="groutTypeGrid" class="grid grid-cols-1 gap-2.5"></div>
+        </div>
+
+        <!-- STEP 2: 줄눈 색상 선택 -->
+        <div id="sheetStep2Content" class="hidden space-y-3">
+          <!-- 선택된 줄눈 종류 표시 & 종류 변경 / 순서 편집 버튼 -->
+          <div class="flex items-center justify-between bg-slate-100 px-3.5 py-2.5 rounded-xl gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] font-bold text-slate-500">선택된 줄눈 종류</div>
+              <div id="selectedTypeDisplay" class="text-sm font-extrabold text-slate-900 truncate"></div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="openOrderEditorFromSheet()"
+                class="px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-700 shrink-0 active:scale-95"
+              >
+                순서 편집
+              </button>
+              <button
+                type="button"
+                onclick="goToSheetStep(1)"
+                class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-700 shrink-0 active:scale-95"
+              >
+                종류 변경
+              </button>
+            </div>
+          </div>
+
+          <!-- 액상무펄 / 펄 세부 분류 탭 (폴리·아스팍샤인 등 분류 지원 자재 선택 시 노출) -->
+          <div id="finishFilterTabs" class="hidden grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              id="btnFinishNonPearl"
+              type="button"
+              onclick="selectSheetFinish('non_pearl')"
+              class="min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold transition"
+            >
+              액상무펄
+            </button>
+            <button
+              id="btnFinishPearl"
+              type="button"
+              onclick="selectSheetFinish('pearl')"
+              class="min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold transition"
+            >
+              펄
+            </button>
+          </div>
+
+          <!-- 스타라이크 프로 등 컬렉션·국내유통 필터 칩 -->
+          <div id="subFilterArea" class="hidden space-y-2">
+            <div id="subFilterTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            <p id="subFilterNote" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-snug">
+              ※ 제조사 공식 HEX가 비공개이므로 색상 칩은 참고용 근사치입니다. 정확한 색감은 실물 컬러북으로 확인해 주세요.
+            </p>
+          </div>
+
+          <!-- 빠른 색상 검색 -->
+          <div class="relative">
+            <input
+              id="colorSearchInput"
+              type="text"
+              placeholder="색상명 빠른 검색..."
+              oninput="renderColorGrid()"
+              class="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+
+          <!-- 공간별 개별 메모 (선택) -->
+          <div>
+            <input
+              id="spaceMemoInput"
+              type="text"
+              placeholder="이 공간 특이사항 메모 (선택, 예: 테두리 포함)"
+              class="w-full min-h-[42px] px-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <!-- 색상 카드 그리드 -->
+          <div id="colorGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+          <!-- 이 자재에 새 색상 바로 추가 -->
+          <div class="pt-2 border-t border-slate-200">
+            <button
+              id="btnShowInlineAddColor"
+              type="button"
+              onclick="toggleInlineAddColor(true)"
+              class="w-full min-h-[46px] rounded-xl border border-dashed border-blue-400 bg-blue-50/60 text-blue-700 font-bold text-xs flex items-center justify-center gap-1.5"
+            >
+              <span>+ 이 자재에 새 색상 바로 추가</span>
+            </button>
+            <div id="inlineAddColorForm" class="hidden mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div id="inlineAddColorTitle" class="text-xs font-extrabold text-slate-700">새 색상 등록</div>
+              <div class="flex items-center gap-2">
+                <input id="inlineColorHex" type="color" value="#9AA0A6" class="w-11 h-11 rounded-lg border border-slate-300 cursor-pointer shrink-0" />
+                <input id="inlineColorName" type="text" placeholder="색상 이름 입력" class="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm font-semibold" />
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="toggleInlineAddColor(false)" class="flex-1 min-h-[42px] rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+                <button type="button" onclick="saveInlineNewColor()" class="flex-1 min-h-[42px] rounded-xl bg-blue-600 text-white text-xs font-bold">추가 후 목록 반영</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       미팅 기록 보관함 모달 (localStorage 저장·검색·불러오기·재전달)
+       ========================================================= -->
+  <div id="recordsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- 헤더 -->
+      <div class="bg-[#1E293B] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">미팅 기록 보관함</h3>
+          <p class="text-[11px] text-slate-300">고객별 색상 협의 내역을 보관하고 언제든 다시 전달합니다</p>
+        </div>
+        <button type="button" onclick="closeRecordsModal()" class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center active:scale-95" aria-label="닫기">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 검색 & 안내 -->
+      <div class="p-4 pb-2 space-y-2.5 border-b border-slate-100 shrink-0">
+        <div class="relative">
+          <input
+            id="recordSearchInput"
+            type="text"
+            placeholder="아파트명, 연락처, 날짜, 색상명 검색..."
+            oninput="renderRecordsList()"
+            class="w-full min-h-[42px] pl-9 pr-9 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <button
+            id="btnClearRecordSearch"
+            type="button"
+            onclick="clearRecordSearch()"
+            class="hidden w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold absolute right-2 top-1/2 -translate-y-1/2 active:scale-95"
+            aria-label="검색어 지우기"
+          >✕</button>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 font-semibold px-0.5">
+          <span id="recordsSummaryText">총 0건 보관 중</span>
+          <button
+            type="button"
+            onclick="closeRecordsModal();openManageModal(null, null, 'backup');"
+            class="text-blue-600 font-extrabold hover:underline"
+          >
+            백업 / 복원 →
+          </button>
+        </div>
+      </div>
+
+      <!-- 기록 리스트 -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-medium leading-snug">
+          ※ 미팅 기록과 고객 연락처는 <b>이 스마트폰 브라우저 내부</b>에만 저장되며 외부로 올라가지 않습니다. 기기 교체 전에는 [백업/복원]에서 저장해 두세요.
+        </div>
+        <div id="recordsListContainer" class="space-y-2.5 pb-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       색상·자재 관리 모달 (localStorage 영구 저장)
+       ========================================================= -->
+  <div id="manageModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- 헤더 -->
+      <div class="bg-[#1E293B] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">색상 · 자재 관리</h3>
+          <p class="text-[11px] text-slate-300">변경한 목록과 순서는 이 스마트폰에 자동 저장됩니다</p>
+        </div>
+        <button type="button" onclick="closeManageModal()" class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center active:scale-95" aria-label="닫기">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 관리 탭 -->
+      <div class="grid grid-cols-3 bg-slate-100 p-1.5 gap-1 shrink-0">
+        <button id="mTabColors" type="button" onclick="switchManageTab('colors')" class="py-2 rounded-xl text-xs font-extrabold transition">색상 편집</button>
+        <button id="mTabTypes" type="button" onclick="switchManageTab('types')" class="py-2 rounded-xl text-xs font-extrabold transition">줄눈 종류</button>
+        <button id="mTabBackup" type="button" onclick="switchManageTab('backup')" class="py-2 rounded-xl text-xs font-extrabold transition">백업/복원</button>
+      </div>
+
+      <!-- 관리 본문 -->
+      <div id="manageScrollBody" class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- 탭 1: 색상 편집 -->
+        <div id="manageColorsPanel" class="space-y-3.5">
+          <div>
+            <label for="manageTypeSelect" class="block text-xs font-bold text-slate-600 mb-1">편집할 줄눈 종류 선택</label>
+            <select id="manageTypeSelect" onchange="onManageTypeChange()" class="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900"></select>
+          </div>
+
+          <!-- 색상 관리용 액상무펄 / 펄 전환 탭 -->
+          <div id="manageFinishRow" class="hidden grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button
+              id="btnMgrFinishNonPearl"
+              type="button"
+              onclick="setManageFinish('non_pearl')"
+              class="min-h-[40px] py-2 rounded-lg text-xs font-extrabold transition"
+            >
+              액상무펄
+            </button>
+            <button
+              id="btnMgrFinishPearl"
+              type="button"
+              onclick="setManageFinish('pearl')"
+              class="min-h-[40px] py-2 rounded-lg text-xs font-extrabold transition"
+            >
+              펄
+            </button>
+          </div>
+
+          <!-- 잘나가는 순 빠른 정렬 도구 바 -->
+          <div id="mgrOrderToolbar" class="space-y-2">
+            <div class="flex items-center gap-2">
+              <button
+                id="btnQuickOrderToggle"
+                type="button"
+                onclick="toggleQuickOrderMode(true)"
+                class="flex-1 min-h-[44px] px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+              >
+                <span>잘나가는 순 찍기 (탭 정렬)</span>
+              </button>
+              <button
+                id="btnSyncOrder"
+                type="button"
+                onclick="requestSyncOrderToOthers()"
+                class="hidden min-h-[44px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-extrabold shrink-0 active:scale-[0.98] transition"
+              >
+                타 자재 동기화
+              </button>
+            </div>
+            <p id="mgrOrderTip" class="text-[11px] font-medium text-slate-500 px-1 leading-snug">
+              ≡ 끌어서 이동 · 숫자 배지 터치해 순위 입력 · [맨위]로 1순위 즉시 이동 (자동 저장)
+            </p>
+          </div>
+
+          <!-- 잘나가는 순 찍기 모드 고정 배너 -->
+          <div id="quickOrderBanner" class="hidden sticky top-0 z-20 p-3 rounded-2xl bg-[#1E293B] text-white shadow-lg space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-amber-300">잘나가는 순서대로 터치하세요</div>
+                <div class="text-[11px] text-slate-300">터치한 순으로 1위부터 위로 배치됩니다</div>
+              </div>
+              <span id="quickOrderCount" class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 text-xs font-extrabold shrink-0">0개</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="toggleQuickOrderMode(false)" class="min-h-[38px] rounded-xl bg-slate-700 text-slate-200 text-xs font-bold active:scale-95">취소</button>
+              <button type="button" onclick="clearQuickOrderPicks()" class="min-h-[38px] rounded-xl bg-slate-600 text-white text-xs font-bold active:scale-95">선택 비우기</button>
+              <button id="btnApplyQuickOrder" type="button" onclick="applyQuickOrder()" class="min-h-[38px] rounded-xl bg-emerald-500 text-white text-xs font-extrabold active:scale-95 disabled:opacity-40" disabled>순서 적용</button>
+            </div>
+          </div>
+
+          <!-- 새 색상 추가 폼 -->
+          <div id="mgrAddColorBox" class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-blue-900">+ 새 색상 추가</div>
+            <div class="flex items-center gap-2">
+              <input id="mgrNewColorHex" type="color" value="#8A929A" class="w-11 h-11 rounded-lg border border-slate-300 cursor-pointer shrink-0" />
+              <input id="mgrNewColorName" type="text" placeholder="색상 이름 (예: 모던그레이)" class="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold min-w-0" />
+              <button type="button" onclick="mgrAddColor()" class="min-h-[44px] px-4 rounded-xl bg-blue-600 text-white text-xs font-extrabold shrink-0 active:scale-95">추가</button>
+            </div>
+          </div>
+
+          <!-- 편집 목록 빠른 검색 (75색 등 다수 색상 관리 편의) -->
+          <div class="relative">
+            <input
+              id="mgrColorSearchInput"
+              type="text"
+              placeholder="목록에서 색상 검색 (번호·이름·한글)..."
+              oninput="renderManageColorList()"
+              class="w-full min-h-[42px] pl-9 pr-9 rounded-xl border border-slate-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <button
+              id="btnClearMgrSearch"
+              type="button"
+              onclick="clearMgrColorSearch()"
+              class="hidden w-7 h-7 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold absolute right-2 top-1/2 -translate-y-1/2 active:scale-95"
+              aria-label="검색어 지우기"
+            >✕</button>
+          </div>
+
+          <!-- 색상 리스트 -->
+          <div id="manageColorList" class="space-y-2 pb-3"></div>
+        </div>
+
+        <!-- 탭 2: 줄눈 종류 관리 -->
+        <div id="manageTypesPanel" class="hidden space-y-4">
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-emerald-900">+ 새 줄눈 종류 추가</div>
+            <div class="flex gap-2">
+              <input id="mgrNewTypeName" type="text" placeholder="예: 케라폭시 (공식 기성 색상)" class="flex-1 min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold min-w-0" />
+              <button type="button" onclick="mgrAddType()" class="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shrink-0 active:scale-95">추가</button>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-emerald-900 cursor-pointer pt-0.5">
+              <input id="mgrNewTypeHasFinish" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded" />
+              <span>액상무펄 / 펄 세부 분류 사용</span>
+            </label>
+          </div>
+          <div id="manageTypeList" class="space-y-2"></div>
+        </div>
+
+        <!-- 탭 3: 백업 / 복원 -->
+        <div id="manageBackupPanel" class="hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-sm font-extrabold text-slate-900">전체 백업 (색상표 + 공간 + 미팅 보관함)</div>
+            <p class="text-xs text-slate-500 leading-relaxed">현재 정렬해 둔 색상표와 추가 공간, 보관함의 모든 미팅 기록을 한 번에 백업할 수 있습니다.</p>
+            <div class="grid grid-cols-1 gap-2">
+              <button type="button" onclick="exportConfigJson()" class="w-full min-h-[46px] rounded-xl bg-[#1E293B] text-white text-xs font-extrabold active:scale-[0.99]">
+                백업 JSON 복사하기
+              </button>
+              <button type="button" onclick="downloadConfigJson()" class="w-full min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-extrabold active:scale-[0.99]">
+                백업 파일(.json)로 저장
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-sm font-extrabold text-slate-900">백업 불러오기 (복원)</div>
+            <input id="importJsonFileInput" type="file" accept=".json,application/json" onchange="handleImportJsonFile(event)" class="hidden" />
+            <button type="button" onclick="document.getElementById('importJsonFileInput').click()" class="w-full min-h-[44px] rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-extrabold active:scale-[0.99]">
+              저장된 백업 파일(.json) 선택하기
+            </button>
+            <textarea id="importJsonInput" rows="3" placeholder="또는 복사한 JSON 텍스트를 여기에 붙여넣으세요" class="w-full p-3 rounded-xl border border-slate-300 bg-white text-xs font-mono"></textarea>
+            <button type="button" onclick="importConfigJson()" class="w-full min-h-[46px] rounded-xl bg-blue-600 text-white text-xs font-extrabold active:scale-[0.99]">
+              텍스트 불러오기 적용
+            </button>
+            <p class="text-[11px] text-slate-500 leading-snug">※ 미팅 기록은 기존 기록을 지우지 않고 합쳐서 복원됩니다.</p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-red-50 border border-red-200 space-y-2.5">
+            <div class="text-sm font-extrabold text-red-800">색상표만 기본값으로 복원</div>
+            <p class="text-xs text-red-600">수정하거나 추가한 줄눈 종류와 색상을 처음 기본 상태로 되돌립니다. (보관함 기록은 유지됩니다)</p>
+            <button type="button" onclick="requestRestoreDefaults()" class="w-full min-h-[46px] rounded-xl bg-red-600 text-white text-xs font-extrabold active:scale-[0.99]">
+              기본 색상표로 복원
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       미리보기 및 문자/카톡 전달 + 보관함 저장 모달
+       ========================================================= -->
+  <div id="previewModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="bg-[#1E293B] text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">색상 확인서 미리보기</h3>
+          <p class="text-[11px] text-slate-300">고객에게 문자·카톡으로 전달하고 기록을 보관하세요</p>
+        </div>
+        <button type="button" onclick="closePreviewModal()" class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center active:scale-95" aria-label="닫기">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3.5">
+        <textarea
+          id="previewTextarea"
+          rows="13"
+          class="w-full p-3.5 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-medium text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500"
+        ></textarea>
+
+        <!-- 전달 시 자동 보관 옵션 -->
+        <label class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-blue-50/70 border border-blue-200 cursor-pointer">
+          <span class="text-xs font-extrabold text-blue-900">전달·복사 시 보관함에 자동 저장</span>
+          <input id="optAutoArchive" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded shrink-0" />
+        </label>
+
+        <!-- 전송 / 복사 / 공유 / 저장 버튼 -->
+        <div class="space-y-2 pb-2">
+          <button
+            type="button"
+            onclick="sendSMS()"
+            class="w-full min-h-[50px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2 transition"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+            <span>문자(SMS) 전송</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onclick="copyPreviewText()"
+              class="min-h-[48px] rounded-2xl bg-amber-400 hover:bg-amber-500 active:scale-[0.98] text-slate-900 font-extrabold text-sm shadow-sm flex items-center justify-center gap-1.5 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>카톡/텍스트 복사</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="shareNative()"
+              class="min-h-[48px] rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-1.5 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>공유하기</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onclick="saveCurrentMeetingRecord({ fromPreview: true })"
+            class="w-full min-h-[44px] rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 active:scale-[0.98] text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
+          >
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+            </svg>
+            <span id="previewSaveBtnLabel">보관함에만 저장하기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 커스텀 확인 모달 (alert/confirm 대체) -->
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-2xl p-5 shadow-2xl space-y-4">
+      <h4 id="confirmTitle" class="text-base font-extrabold text-slate-900">확인</h4>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="closeConfirmModal()" class="min-h-[44px] rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">취소</button>
+        <button id="confirmOkBtn" type="button" class="min-h-[44px] rounded-xl bg-red-600 text-white font-bold text-sm">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 순위 번호 직접 이동 모달 (prompt 대체) -->
+  <div id="rankMoveModal" onclick="if(event.target===this) closeRankMoveModal()" class="fixed inset-0 z-[65] hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center gap-2.5">
+        <span id="rankMoveChip" class="w-9 h-9 rounded-full border-2 border-slate-200 shadow-inner shrink-0"></span>
+        <div class="min-w-0">
+          <h4 id="rankMoveTitle" class="text-sm font-extrabold text-slate-900 truncate">순위 이동</h4>
+          <p id="rankMoveCurrent" class="text-[11px] font-semibold text-slate-500"></p>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label for="rankMoveInput" class="block text-xs font-bold text-slate-600">이동할 순위 번호 입력</label>
+        <input
+          id="rankMoveInput"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();submitRankMove();}"
+          class="w-full min-h-[46px] px-3.5 rounded-xl border border-slate-300 bg-slate-50 text-base font-extrabold text-center text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <div id="rankMovePresets" class="flex items-center gap-1.5 flex-wrap pt-1"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeRankMoveModal()" class="min-h-[44px] rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">취소</button>
+        <button type="button" onclick="submitRankMove()" class="min-h-[44px] rounded-xl bg-blue-600 text-white font-extrabold text-sm">이동 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-200 w-[90%] max-w-sm">
+    <div id="toastInner" class="bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl text-center"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 기본 데이터 정의 및 저장소 키 (줄눈 종류, 색상, 기본 공간, 미팅 보관함)
+       ========================================================================= */
+    // 기존에 정렬해 둔 색상 순서를 그대로 보존하기 위해 v8 키 유지
+    const STORAGE_KEY_CATALOG = 'busanDeepClean_groutCatalog_v8';
+    const STORAGE_KEY_CUSTOM_SPACES = 'busanDeepClean_customSpaces_v1';
+    const STORAGE_KEY_RECORDS = 'busanDeepClean_colorMeetingRecords_v1';
+
+    // 세부 분류 표시 라벨
+    const FINISH_LABELS = {
+      non_pearl: '액상무펄',
+      pearl: '펄'
+    };
+
+    // 첨부 이미지 1 기준: 액상무펄 14종 (위 → 아래 순서 동일)
+    const LIQUID_NON_PEARL_COLORS = [
+      { name: '스노우 화이트', hex: '#F1F2F4' },
+      { name: '비앙코 베이지', hex: '#EDE5D5' },
+      { name: '크래용 실버', hex: '#D8DADC' },
+      { name: '크리스탈 실버', hex: '#CBCAC0' },
+      { name: '브루클린 그레이', hex: '#B0B4B8' },
+      { name: '문 그레이', hex: '#878C90' },
+      { name: '라이트 그레이', hex: '#898E92' },
+      { name: '스페이스 그레이', hex: '#8B8E82' },
+      { name: '파스텔 그레이', hex: '#7D8280' },
+      { name: '다크 그레이', hex: '#282B33' },
+      { name: '빈티지 비앙코', hex: '#99958C' },
+      { name: '빈티지 브라운', hex: '#9B917D' },
+      { name: '슬레이트 브라운', hex: '#948C78' },
+      { name: '빈티지 실버', hex: '#7F755F' }
+    ];
+
+    // 크린파파 고급 NEW 미카 전 색상 45종 (펄 전용)
+    // ※ cleanpapa.co.kr 공식몰 44종 + 11번가 공식몰 확인 1종(마젠타) 기준
+    // ※ hex 값은 제조사 미공개로 실제 펄·샘플판과 차이가 있는 참고용 근사치입니다.
+    const NEW_MICA_PEARL_COLORS = [
+      // 고급 NEW 미카 — 화이트·아이보리 계열 (5)
+      { name: '베이직 화이트', hex: '#EEF0F2', collection: 'new_mica', sub: '고급 NEW 미카 · 화이트' },
+      { name: '화이트', hex: '#F4F5F6', collection: 'new_mica', sub: '고급 NEW 미카 · 화이트' },
+      { name: '화이트 플러스', hex: '#F8F9FA', collection: 'new_mica', sub: '고급 NEW 미카 · 펄감 강화' },
+      { name: '스노우 화이트', hex: '#F1F3F5', collection: 'new_mica', sub: '고급·일반 NEW · 화이트' },
+      { name: '크림 아이보리', hex: '#ECE4D2', collection: 'new_mica', sub: '고급 NEW 미카 · 아이보리' },
+
+      // 고급 NEW 미카 — 실버·그레이·블랙 계열 (12)
+      { name: '화이트 실버', hex: '#CBD0D4', collection: 'new_mica', prev15: true, sub: '고급·일반 NEW · 실버' },
+      { name: '실버 플러스', hex: '#C7C3BD', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 펄감 강화' },
+      { name: '크리스탈 실버', hex: '#BEB8B0', collection: 'new_mica', prev15: true, sub: '고급·일반 NEW · 실버' },
+      { name: '다이아 실버', hex: '#B3B7BA', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 실버' },
+      { name: '실버', hex: '#969BA0', collection: 'new_mica', prev15: true, sub: '고급·일반 NEW · 실버' },
+      { name: '플래티넘 실버', hex: '#9AA0AC', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 실버' },
+      { name: '메탈 그레이', hex: '#83878B', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 그레이' },
+      { name: '라이트 그레이', hex: '#697078', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 그레이' },
+      { name: '사파이어 그레이', hex: '#56606C', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 쿨그레이' },
+      { name: '미들 그레이', hex: '#4B5056', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 그레이' },
+      { name: '다크 그레이', hex: '#343A42', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 딥그레이' },
+      { name: '네로블랙', hex: '#5E6163', collection: 'new_mica', prev15: true, sub: '고급·일반 NEW · 블랙펄' },
+
+      // 고급 NEW 미카 — 빈티지 뉴트럴 계열 (2)
+      { name: '빈티지 비앙코', hex: '#B6B0A3', collection: 'new_mica', prev15: true, sub: '고급·일반 NEW · 빈티지' },
+      { name: '빈티지 실버', hex: '#9A8D78', collection: 'new_mica', prev15: true, sub: '고급·일반 NEW · 빈티지' },
+
+      // 고급 NEW 미카 — 베이지·골드 계열 (6)
+      { name: '누드 베이지', hex: '#D6C5B0', collection: 'new_mica', sub: '고급 NEW 미카 · 베이지' },
+      { name: '스위트 골드', hex: '#D4BA8A', collection: 'new_mica', sub: '고급·일반 NEW · 골드' },
+      { name: '라이트 골드', hex: '#CBB17D', collection: 'new_mica', sub: '고급 NEW 미카 · 골드' },
+      { name: '골드', hex: '#B89758', collection: 'new_mica', sub: '고급 NEW 미카 · 골드' },
+      { name: '로얄 골드', hex: '#A88340', collection: 'new_mica', sub: '고급 NEW 미카 · 딥골드' },
+      { name: '애쉬 골드', hex: '#A7997E', collection: 'new_mica', sub: '고급 NEW · 품절/재고 확인' },
+
+      // 고급 NEW 미카 — 브라운·브론즈 계열 (13)
+      { name: '아몬드칩', hex: '#C3AE97', collection: 'new_mica', sub: '고급 NEW 미카 · 라이트브라운' },
+      { name: '아몬드 브라운', hex: '#A98F75', collection: 'new_mica', sub: '고급·일반 NEW · 브라운' },
+      { name: '커피 라떼', hex: '#9F856C', collection: 'new_mica', sub: '고급 NEW 미카 · 브라운' },
+      { name: '러블리 브라운', hex: '#9B7E6C', collection: 'new_mica', sub: '고급 NEW 미카 · 브라운' },
+      { name: '라이트 브론디', hex: '#A4886A', collection: 'new_mica', sub: '고급 NEW 미카 · 브론즈' },
+      { name: '밀크 브라운', hex: '#8E735B', collection: 'new_mica', sub: '고급 NEW 미카 · 브라운' },
+      { name: '빈티지 브라운', hex: '#846B54', collection: 'new_mica', sub: '고급·일반 NEW · 브라운' },
+      { name: '호두 브라운', hex: '#765C45', collection: 'new_mica', sub: '고급 NEW 미카 · 브라운' },
+      { name: '번트 브라운', hex: '#694D38', collection: 'new_mica', sub: '고급 NEW 미카 · 브라운' },
+      { name: '밀크 초코', hex: '#6C4E3C', collection: 'new_mica', sub: '고급 NEW 미카 · 초코' },
+      { name: '초코 브라운', hex: '#543C2E', collection: 'new_mica', sub: '고급 NEW 미카 · 다크초코' },
+      { name: '다크 브론디', hex: '#5D4A3A', collection: 'new_mica', sub: '고급 NEW 미카 · 딥브론즈' },
+      { name: '차콜 브라운', hex: '#4A403A', collection: 'new_mica', sub: '고급 NEW 미카 · 차콜' },
+
+      // 고급 NEW 미카 — 핑크·그린·와인 포인트 계열 (7)
+      { name: '인디 핑크', hex: '#C79B9A', collection: 'new_mica', sub: '고급 NEW 미카 · 핑크' },
+      { name: '핑크 퍼플', hex: '#A7849B', collection: 'new_mica', sub: '고급 NEW 미카 · 퍼플' },
+      { name: '카키 그린', hex: '#9B9C8B', collection: 'new_mica', prev15: true, sub: '고급 NEW 미카 · 카키' },
+      { name: '올리브', hex: '#7D8256', collection: 'new_mica', sub: '고급 NEW · 재고 확인' },
+      { name: '골드 와인', hex: '#8F5B56', collection: 'new_mica', sub: '고급 NEW · 와인골드' },
+      { name: '리프 와인', hex: '#794B4C', collection: 'new_mica', sub: '고급 NEW · 품절/재고 확인' },
+      { name: '마젠타', hex: '#9E4B72', collection: 'new_mica', sub: '고급 NEW · 11번가 확인/재고' }
+    ];
+
+    // 리토콜 스타라이크 프로(Starlike® Pro) 공식 전체 75색 (Classic 45색 + Glamour 30색)
+    // ※ 제조사 공식 HEX가 비공개이므로 hex는 색상명·유사 EVO 기준 참고용 근사치입니다.
+    const STARLIKE_PRO_COLORS = [
+      { name: '01 Terra Bianca', hex: '#F3F2ED', collection: 'Glamour', sub: '화이트 흙 · 웜화이트' },
+      { name: '02 Sabbia Bianca', hex: '#F5F5F2', collection: 'Glamour', kr20: true, sub: '화이트 샌드' },
+      { name: '03 Gesso', hex: '#ECEEF0', collection: 'Classic', sub: '석고 · 쿨화이트' },
+      { name: '04 Pomice di Lipari', hex: '#E3E4E2', collection: 'Classic', kr12: true, kr20: true, sub: '리파리 화산석 · 화이트' },
+      { name: '05 Terra di Luna', hex: '#CFD2D4', collection: 'Classic', sub: '달빛 흙 · 라이트그레이' },
+      { name: '06 Nebbia', hex: '#C0C3C5', collection: 'Classic', kr12: true, kr20: true, sub: '안개 · 라이트그레이' },
+      { name: '07 Cenere', hex: '#A8ACAD', collection: 'Classic', kr12: true, kr20: true, sub: '재 · 미들그레이' },
+      { name: '08 Terra di Bruma', hex: '#8F9394', collection: 'Classic', kr12: true, kr20: true, sub: '안개 흙 · 그레이' },
+      { name: '09 Grigio Cenere', hex: '#6F7478', collection: 'Classic', sub: '애쉬 그레이' },
+      { name: '10 Ardesia', hex: '#595D61', collection: 'Classic', kr20: true, sub: '슬레이트 그레이' },
+      { name: '11 Terra di Lanzarote', hex: '#3E4144', collection: 'Classic', sub: '란사로테 · 다크차콜' },
+      { name: '12 Nero Antico', hex: '#2A2C2E', collection: 'Classic', kr20: true, sub: '앤틱 블랙' },
+      { name: '13 Argilla Bianca', hex: '#E8E1D5', collection: 'Classic', kr12: true, kr20: true, sub: '백색 점토 · 아이보리' },
+      { name: '14 Pomice Chiara', hex: '#CFC7BB', collection: 'Classic', sub: '밝은 화산석 · 그레이지' },
+      { name: '15 Calcare', hex: '#C5BEB3', collection: 'Classic', sub: '석회암 · 웜그레이' },
+      { name: '16 Calce Grigia', hex: '#AEA89E', collection: 'Classic', sub: '회색 석회' },
+      { name: '17 Sabbia Grigia', hex: '#9B958C', collection: 'Classic', sub: '회색 모래' },
+      { name: '18 Grigio Calcare', hex: '#847F77', collection: 'Classic', sub: '라임스톤 그레이' },
+      { name: '19 Lava', hex: '#6A5A4D', collection: 'Classic', sub: '용암 · 다크브라운' },
+      { name: '20 Limo del Nilo', hex: '#A49B8E', collection: 'Classic', kr12: true, kr20: true, sub: '나일강 실트 · 토프' },
+      { name: '21 Calce di Marrakech', hex: '#C8B9A6', collection: 'Classic', kr12: true, kr20: true, sub: '마라케시 석회 · 베이지' },
+      { name: '22 Terra di Volterra', hex: '#8D6F57', collection: 'Classic', kr12: true, kr20: true, sub: '볼테라 흙 · 타바코' },
+      { name: '23 Arenaria Fumicata', hex: '#7F7163', collection: 'Classic', sub: '훈연 사암' },
+      { name: '24 Argilla Bruciata', hex: '#9A6E56', collection: 'Classic', kr20: true, sub: '번트 클레이' },
+      { name: '25 Terra Carbonizzata', hex: '#4E3E35', collection: 'Classic', sub: '탄화 흙 · 다크커피' },
+      { name: '26 Bianco di Spagna', hex: '#EAE4DA', collection: 'Classic', kr12: true, kr20: true, sub: '스페인 화이트' },
+      { name: '27 Caolino', hex: '#DCD5C9', collection: 'Classic', kr12: true, kr20: true, sub: '카올린 · 고령토' },
+      { name: '28 Dune', hex: '#CFC2AE', collection: 'Classic', kr12: true, kr20: true, sub: '모래언덕 · 베이지' },
+      { name: '29 Terra di Borgogna', hex: '#9C7B6E', collection: 'Classic', kr12: true, kr20: true, sub: '버건디 흙' },
+      { name: '30 Argilla di Cipro', hex: '#B08B75', collection: 'Classic', kr20: true, sub: '키프로스 점토' },
+      { name: '31 Terra Fumicata', hex: '#88786B', collection: 'Classic', kr20: true, sub: '스모크드 어스' },
+      { name: '32 Calcare di Matera', hex: '#D5C8B5', collection: 'Classic', sub: '마테라 석회암' },
+      { name: '33 Chianca di Ostuni', hex: '#E3DACB', collection: 'Classic', sub: '오스투니 백석' },
+      { name: '34 Terracotta', hex: '#A95A42', collection: 'Classic', kr20: true, sub: '테라코타 · 적벽돌' },
+      { name: '35 Arenaria', hex: '#C4B39B', collection: 'Classic', kr20: true, sub: '사암' },
+      { name: '36 Argilla Fumicata', hex: '#9E8C7D', collection: 'Classic', sub: '스모크드 클레이' },
+      { name: '37 Luberon', hex: '#D0BE9F', collection: 'Classic', sub: '루베론 · 프렌치베이지' },
+      { name: '38 Terra d\'Africa', hex: '#9C6A4A', collection: 'Classic', sub: '아프리카 흙' },
+      { name: '39 Terra di Sardegna', hex: '#B89674', collection: 'Classic', sub: '사르데냐 흙' },
+      { name: '40 Terra Bruciata', hex: '#6E4B3A', collection: 'Classic', sub: '번트 어스' },
+      { name: '41 Calce Naturale', hex: '#E6DEC9', collection: 'Classic', sub: '내추럴 라임 · 아이보리' },
+      { name: '42 Marna', hex: '#CBC2B2', collection: 'Classic', sub: '이회암 · 크림토프' },
+      { name: '43 Rosa di Napoli', hex: '#CFA39A', collection: 'Classic', sub: '나폴리 로즈' },
+      { name: '44 Cappadocia', hex: '#C7AF94', collection: 'Classic', sub: '카파도키아 · 샌드' },
+      { name: '45 Ocra Avana', hex: '#B69168', collection: 'Classic', sub: '아바나 오커' },
+      { name: '46 Pietra del Brenta', hex: '#B0A293', collection: 'Classic', sub: '브렌타 스톤 · 토르토라' },
+      { name: '47 Pomice di Tonga', hex: '#7E6656', collection: 'Classic', sub: '통가 화산석 · 카카오' },
+      { name: '48 Sabbia Dorata', hex: '#E4CE9C', collection: 'Glamour', sub: '골든 샌드 · 바닐라' },
+      { name: '49 Terra di Siena', hex: '#B97B4F', collection: 'Glamour', sub: '시에나 흙' },
+      { name: '50 Rosso Venezia', hex: '#8D3633', collection: 'Glamour', sub: '베네치아 레드' },
+      { name: '51 Rosa di Francia', hex: '#E1BFC0', collection: 'Glamour', sub: '프렌치 로즈' },
+      { name: '52 Sabbia Rosa', hex: '#D9B6AC', collection: 'Glamour', sub: '로즈 샌드' },
+      { name: '53 Rosa Cenere', hex: '#B89A99', collection: 'Glamour', sub: '애쉬 로즈' },
+      { name: '54 Rosa Turca', hex: '#B57C7D', collection: 'Glamour', sub: '터키쉬 로즈' },
+      { name: '55 Agata Viola', hex: '#8B6D8E', collection: 'Glamour', sub: '바이올렛 아게이트' },
+      { name: '56 Celeste', hex: '#BED4E0', collection: 'Glamour', sub: '셀레스트 · 연하늘' },
+      { name: '57 Polare', hex: '#AEC8DC', collection: 'Glamour', sub: '폴라 · 파스텔블루' },
+      { name: '58 Capri', hex: '#6E9EC0', collection: 'Glamour', sub: '카프리 블루' },
+      { name: '59 Blu Pevero', hex: '#4E92AC', collection: 'Glamour', sub: '페베로 블루' },
+      { name: '60 Cenere Blu', hex: '#8F9FA9', collection: 'Glamour', sub: '애쉬 블루' },
+      { name: '61 Ardesia Blu', hex: '#667A89', collection: 'Glamour', sub: '슬레이트 블루' },
+      { name: '62 Blu Persia', hex: '#3B6280', collection: 'Glamour', sub: '페르시아 블루' },
+      { name: '63 Nettuno', hex: '#4B6E8C', collection: 'Glamour', sub: '넵튠 · 데님블루' },
+      { name: '64 Istanbul', hex: '#3E778B', collection: 'Glamour', sub: '이스탄불 블루' },
+      { name: '65 Blu Cina', hex: '#2E4E7E', collection: 'Glamour', sub: '차이나 · 사파이어블루' },
+      { name: '66 Blu Burlington', hex: '#465B6B', collection: 'Glamour', sub: '벌링턴 블루' },
+      { name: '67 Ossigeno', hex: '#7496AC', collection: 'Glamour', sub: '옥시젠 · 아비오블루' },
+      { name: '68 Blu di Cook', hex: '#366E83', collection: 'Glamour', sub: '쿡 블루' },
+      { name: '69 Blu Atelier', hex: '#425A6F', collection: 'Glamour', sub: '아틀리에 블루' },
+      { name: '70 Cenere Verde', hex: '#9AA395', collection: 'Glamour', sub: '애쉬 그린' },
+      { name: '71 Argilla Verde', hex: '#8C9E88', collection: 'Glamour', sub: '세이지 그린' },
+      { name: '72 Terra di Boemia', hex: '#6F826E', collection: 'Glamour', sub: '보헤미아 그린' },
+      { name: '73 Guatemala', hex: '#496F62', collection: 'Glamour', sub: '과테말라 그린' },
+      { name: '74 Verde di Murano', hex: '#3E6353', collection: 'Glamour', sub: '무라노 그린' },
+      { name: '75 Verde d\'Egitto', hex: '#5F8D7E', collection: 'Glamour', sub: '이집트 그린' }
+    ];
+
+    /** 액상무펄·펄 색상 배열을 독립된 새 객체 목록으로 결합 (자재별 개별 수정 보장) */
+    function buildSplitFinishColors() {
+      return [
+        ...LIQUID_NON_PEARL_COLORS.map((c) => ({ ...c, finish: 'non_pearl' })),
+        ...NEW_MICA_PEARL_COLORS.map((c) => ({ ...c, finish: 'pearl' }))
+      ];
+    }
+
+    // 요청 순서(폴리 → 아스팍샤인 → 아스팍톤 → 스타라이크 프로) 4대 목차 초기값
+    const DEFAULT_CATALOG = [
+      {
+        id: 'polyurea',
+        name: '폴리',
+        recommended: false,
+        hasFinishSplit: true,
+        colors: buildSplitFinishColors()
+      },
+      {
+        id: 'aspak_shine',
+        name: '아스팍샤인',
+        recommended: true,
+        hasFinishSplit: true,
+        colors: buildSplitFinishColors()
+      },
+      {
+        id: 'aspakton',
+        name: '아스팍톤',
+        recommended: false,
+        hasFinishSplit: false,
+        colors: LIQUID_NON_PEARL_COLORS.map((c) => ({ ...c }))
+      },
+      {
+        id: 'starlike_pro',
+        name: '스타라이크 프로',
+        recommended: false,
+        hasFinishSplit: false,
+        colors: STARLIKE_PRO_COLORS.map((c) => ({ ...c }))
+      }
+    ];
+
+    // 부산딥클린 기본 시공 공간 11곳 (카테고리 분류)
+    const DEFAULT_SPACE_GROUPS = [
+      {
+        groupName: '바닥 · 베란다',
+        spaces: [
+          { id: 'sp_entrance', name: '현관 바닥' },
+          { id: 'sp_common_bath_floor', name: '공용욕실 바닥' },
+          { id: 'sp_master_bath_floor', name: '안방욕실 바닥' },
+          { id: 'sp_laundry', name: '세탁실 (주방베란다)' },
+          { id: 'sp_master_balcony', name: '안방 베란다' }
+        ]
+      },
+      {
+        groupName: '욕실 벽',
+        spaces: [
+          { id: 'sp_common_bath_wall_all', name: '공용욕실 벽 전체' },
+          { id: 'sp_master_bath_wall_all', name: '안방욕실 벽 전체' },
+          { id: 'sp_common_bath_shower', name: '공용욕실 샤워·욕조벽' },
+          { id: 'sp_master_bath_shower', name: '안방욕실 샤워·욕조벽' }
+        ]
+      },
+      {
+        groupName: '거실 · 아트월',
+        spaces: [
+          { id: 'sp_living_floor', name: '거실 바닥' },
+          { id: 'sp_artwall', name: '아트월' }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       2. 앱 상태 변수
+       ========================================================================= */
+    let catalog = [];
+    let customSpaces = [];
+    let meetingRecords = [];
+    let currentEditingRecordId = null;
+    // selections: { [spaceId]: { typeId, typeName, finish, colorName, colorHex, memo } }
+    let selections = {};
+    let lastSelection = null;
+    let activeSpaceId = null;
+    let tempTypeId = null;
+    let tempFinish = 'non_pearl';
+    let tempSubFilter = 'all';
+    let basicInfoExpanded = true;
+    let currentManageTab = 'colors';
+    let manageFinish = 'non_pearl';
+    let confirmCallback = null;
+    let toastTimer = null;
+    // 색상 순서 편집 상태
+    let quickOrderMode = false;
+    let quickOrderPicked = [];
+    let rankModalOrigIdx = null;
+    let dragState = null;
+
+    /* =========================================================================
+       3. 공통 유틸리티 함수
+       ========================================================================= */
+
+    /** HTML 특수문자 이스케이프 (XSS 및 마크업 깨짐 방지) */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /** 안전한 색상 HEX 코드 반환 */
+    function safeHex(hex) {
+      const value = String(hex ?? '').trim();
+      return /^#[0-9a-fA-F]{6}$/.test(value) ? value : '#CBD5E1';
+    }
+
+    /** 깊은 복사 */
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    /** 고유 ID 생성 */
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    }
+
+    /** 오늘 날짜를 로컬 기준 YYYY-MM-DD 형식으로 반환 */
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /** ISO 일시를 짧은 한국어 표기(YY.MM.DD HH:mm)로 변환 */
+    function formatShortDateTime(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (Number.isNaN(d.getTime())) return '';
+      const yy = String(d.getFullYear()).slice(2);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${yy}.${mm}.${dd} ${hh}:${mi}`;
+    }
+
+    /** 전체 공간 목록 (기본 + 사용자 추가) 평면 배열 반환 */
+    function getAllSpaces() {
+      const list = [];
+      DEFAULT_SPACE_GROUPS.forEach((group) => {
+        group.spaces.forEach((sp) => list.push({ ...sp, isCustom: false }));
+      });
+      customSpaces.forEach((sp) => list.push({ ...sp, isCustom: true }));
+      return list;
+    }
+
+    /** ID로 공간 조회 */
+    function findSpaceById(spaceId) {
+      return getAllSpaces().find((sp) => sp.id === spaceId) || null;
+    }
+
+    /** ID로 줄눈 종류 조회 */
+    function findTypeById(typeId) {
+      return catalog.find((item) => item.id === typeId) || null;
+    }
+
+    /** 상단 토스트 메시지 표시 */
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      if (!toast || !inner) return;
+
+      inner.textContent = message;
+      inner.className = isError
+        ? 'bg-red-600 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl text-center'
+        : 'bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl text-center';
+
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    /** 커스텀 확인 모달 열기 (alert/confirm 대체) */
+    function openConfirmModal(title, message, onConfirm, okLabel = '확인') {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.textContent = okLabel;
+      confirmCallback = onConfirm;
+      okBtn.onclick = function () {
+        const cb = confirmCallback;
+        closeConfirmModal();
+        if (typeof cb === 'function') cb();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    /** 커스텀 확인 모달 닫기 */
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    /** iFrame 환경에서도 안정적으로 작동하는 클립보드 복사 함수 */
+    function copyTextSafely(text, successMsg = '복사되었습니다.') {
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'fixed';
+        tempArea.style.top = '-9999px';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.focus();
+        tempArea.select();
+        tempArea.setSelectionRange(0, text.length);
+
+        const ok = document.execCommand('copy');
+        document.body.removeChild(tempArea);
+
+        if (ok) {
+          showToast(successMsg);
+          return true;
+        }
+      } catch (err) {
+        console.error('클립보드 복사 오류:', err);
+      }
+
+      showToast('자동 복사에 실패했습니다. 텍스트를 길게 눌러 직접 복사해 주세요.', true);
+      return false;
+    }
+
+    /** 배경 스크롤 잠금 상태 업데이트 */
+    function syncBodyScrollLock() {
+      const sheetOpen = !document.getElementById('selectionSheet').classList.contains('sheet-closed');
+      const manageOpen = !document.getElementById('manageModal').classList.contains('hidden');
+      const previewOpen = !document.getElementById('previewModal').classList.contains('hidden');
+      const recordsOpen = !document.getElementById('recordsModal').classList.contains('hidden');
+      const rankOpen = !document.getElementById('rankMoveModal').classList.contains('hidden');
+      if (sheetOpen || manageOpen || previewOpen || recordsOpen || rankOpen) {
+        document.body.classList.add('modal-open');
+      } else {
+        document.body.classList.remove('modal-open');
+      }
+    }
+
+    /* =========================================================================
+       4. localStorage 데이터 불러오기 / 저장 (색상표, 추가 공간, 미팅 보관함)
+       ========================================================================= */
+
+    /** 줄눈 카탈로그 스키마 검증 */
+    function isValidCatalog(data) {
+      if (!Array.isArray(data) || data.length === 0) return false;
+      return data.every(
+        (item) =>
+          item &&
+          typeof item.id === 'string' &&
+          typeof item.name === 'string' &&
+          Array.isArray(item.colors) &&
+          item.colors.every(
+            (c) => c && typeof c.name === 'string' && typeof c.hex === 'string'
+          )
+      );
+    }
+
+    /** 세부 분류 값 정규화 ('non_pearl' 또는 'pearl') */
+    function normalizeFinish(value) {
+      return value === 'pearl' ? 'pearl' : 'non_pearl';
+    }
+
+    /** 카탈로그 항목 정규화 (필드 누락 보정 및 메타데이터 보존) */
+    function normalizeCatalogItem(item) {
+      const hasSplit = Boolean(item.hasFinishSplit);
+      const colors = item.colors.map((c) => {
+        const base = { name: String(c.name), hex: safeHex(c.hex) };
+        if (hasSplit) {
+          base.finish = normalizeFinish(c.finish);
+        }
+        if (
+          c.collection === 'Classic' ||
+          c.collection === 'Glamour' ||
+          c.collection === 'new_mica' ||
+          c.collection === 'classic_mica'
+        ) {
+          base.collection = c.collection;
+        }
+        if (c.kr12) base.kr12 = true;
+        if (c.kr20) base.kr20 = true;
+        if (c.prev15) base.prev15 = true;
+        if (typeof c.sub === 'string' && c.sub.trim()) {
+          base.sub = c.sub.trim();
+        }
+        return base;
+      });
+      return {
+        id: String(item.id),
+        name: String(item.name),
+        recommended: Boolean(item.recommended),
+        hasFinishSplit: hasSplit,
+        colors
+      };
+    }
+
+    /** 이전 v2 평면 구조 백업 JSON 호환 변환 */
+    function normalizeImportedCatalog(list) {
+      const hasLegacyAspak = list.some(
+        (it) => it.id === 'aspak_non_pearl' || it.id === 'aspak_pearl'
+      );
+      if (!hasLegacyAspak) {
+        return list.map(normalizeCatalogItem);
+      }
+
+      const migrated = [];
+      let aspakInserted = false;
+      const nonPearlAspak = list.find((it) => it.id === 'aspak_non_pearl');
+      const pearlAspak = list.find((it) => it.id === 'aspak_pearl');
+
+      list.forEach((it) => {
+        if (it.id === 'aspak_non_pearl' || it.id === 'aspak_pearl') {
+          if (!aspakInserted) {
+            aspakInserted = true;
+            const mergedColors = [];
+            if (nonPearlAspak) {
+              nonPearlAspak.colors.forEach((c) =>
+                mergedColors.push({ name: c.name, hex: safeHex(c.hex), finish: 'non_pearl' })
+              );
+            }
+            if (pearlAspak) {
+              pearlAspak.colors.forEach((c) =>
+                mergedColors.push({ name: c.name, hex: safeHex(c.hex), finish: 'pearl' })
+              );
+            }
+            migrated.push({
+              id: 'aspak_shine',
+              name: '아스팍샤인',
+              recommended: true,
+              hasFinishSplit: true,
+              colors: mergedColors
+            });
+          }
+          return;
+        }
+        if (it.id === 'polyurea' && typeof it.hasFinishSplit === 'undefined') {
+          migrated.push({
+            id: 'polyurea',
+            name: '폴리',
+            recommended: Boolean(it.recommended),
+            hasFinishSplit: true,
+            colors: it.colors.map((c) => ({
+              name: c.name,
+              hex: safeHex(c.hex),
+              finish: 'pearl'
+            }))
+          });
+          return;
+        }
+        migrated.push(normalizeCatalogItem(it));
+      });
+
+      const polyIdx = migrated.findIndex((it) => it.id === 'polyurea');
+      if (polyIdx > 0) {
+        const [polyItem] = migrated.splice(polyIdx, 1);
+        migrated.unshift(polyItem);
+      }
+      return migrated;
+    }
+
+    /** 미팅 기록 스키마 정규화 */
+    function normalizeMeetingRecord(rec) {
+      if (!rec || typeof rec !== 'object' || typeof rec.id !== 'string') return null;
+      const items = Array.isArray(rec.items)
+        ? rec.items
+            .filter((it) => it && typeof it.spaceId === 'string' && typeof it.spaceName === 'string')
+            .map((it) => ({
+              spaceId: String(it.spaceId),
+              spaceName: String(it.spaceName),
+              typeId: String(it.typeId || ''),
+              typeName: String(it.typeName || ''),
+              finish: it.finish === 'pearl' ? 'pearl' : (it.finish === 'non_pearl' ? 'non_pearl' : null),
+              colorName: String(it.colorName || ''),
+              colorHex: safeHex(it.colorHex),
+              memo: String(it.memo || '')
+            }))
+        : [];
+      const opts = rec.options && typeof rec.options === 'object' ? rec.options : {};
+      return {
+        id: String(rec.id),
+        savedAt: typeof rec.savedAt === 'string' ? rec.savedAt : new Date().toISOString(),
+        updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : (typeof rec.savedAt === 'string' ? rec.savedAt : new Date().toISOString()),
+        workDate: String(rec.workDate || ''),
+        siteName: String(rec.siteName || ''),
+        customerPhone: String(rec.customerPhone || ''),
+        fieldMemo: String(rec.fieldMemo || ''),
+        options: {
+          optDryGuide: opts.optDryGuide !== false,
+          optCareGuide: Boolean(opts.optCareGuide),
+          optSiliconeGuide: Boolean(opts.optSiliconeGuide)
+        },
+        items
+      };
+    }
+
+    /** 선택 표기용 줄눈 종류명 생성 (예: 폴리 (액상무펄), 스타라이크 프로) */
+    function formatSelectionTypeName(typeItem, finish) {
+      if (!typeItem) return '';
+      if (typeItem.hasFinishSplit) {
+        const label = FINISH_LABELS[normalizeFinish(finish)];
+        return `${typeItem.name} (${label})`;
+      }
+      return typeItem.name;
+    }
+
+    /** 특정 분류(액상무펄/펄)에 속하는 색상 개수 반환 */
+    function countColorsByFinish(typeItem, finish) {
+      if (!typeItem) return 0;
+      if (!typeItem.hasFinishSplit) return typeItem.colors.length;
+      const target = normalizeFinish(finish);
+      return typeItem.colors.filter((c) => normalizeFinish(c.finish) === target).length;
+    }
+
+    /** 색상 목록이 컬렉션/라인업 서브 필터 메타데이터를 포함하는지 판별 */
+    function colorsHaveFilterMetadata(colorList) {
+      if (!Array.isArray(colorList)) return false;
+      return colorList.some((c) => c.collection || c.kr12 || c.kr20 || c.prev15);
+    }
+
+    /** 자재가 컬렉션/국내유통 서브 필터를 지원하는지 판별 */
+    function hasCollectionMetadata(typeItem) {
+      if (!typeItem || !Array.isArray(typeItem.colors)) return false;
+      return colorsHaveFilterMetadata(typeItem.colors);
+    }
+
+    function loadCatalog() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CATALOG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (isValidCatalog(parsed)) {
+            catalog = parsed.map(normalizeCatalogItem);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('저장된 색상표 로드 실패, 기본값 사용:', err);
+      }
+      catalog = deepClone(DEFAULT_CATALOG);
+    }
+
+    function saveCatalog() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CATALOG, JSON.stringify(catalog));
+      } catch (err) {
+        console.error('색상표 저장 실패:', err);
+        showToast('브라우저 저장 공간에 저장하지 못했습니다.', true);
+      }
+    }
+
+    function loadCustomSpaces() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_SPACES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (
+            Array.isArray(parsed) &&
+            parsed.every((sp) => sp && typeof sp.id === 'string' && typeof sp.name === 'string')
+          ) {
+            customSpaces = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('추가 공간 로드 실패:', err);
+      }
+      customSpaces = [];
+    }
+
+    function saveCustomSpaces() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CUSTOM_SPACES, JSON.stringify(customSpaces));
+      } catch (err) {
+        console.error('추가 공간 저장 실패:', err);
+      }
+    }
+
+    function loadMeetingRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            meetingRecords = parsed
+              .map(normalizeMeetingRecord)
+              .filter(Boolean)
+              .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('미팅 기록 로드 실패:', err);
+      }
+      meetingRecords = [];
+    }
+
+    function saveMeetingRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(meetingRecords));
+      } catch (err) {
+        console.error('미팅 기록 저장 실패:', err);
+        showToast('보관함에 저장하지 못했습니다. 저장 공간을 확인해 주세요.', true);
+      }
+      updateRecordCountUI();
+    }
+
+    function updateRecordCountUI() {
+      const el = document.getElementById('headerRecordCount');
+      if (el) el.textContent = String(meetingRecords.length);
+    }
+
+    /* =========================================================================
+       5. 기본 정보 입력 영역 및 수정 중 상태 배너 제어
+       ========================================================================= */
+
+    function toggleBasicInfo() {
+      basicInfoExpanded = !basicInfoExpanded;
+      const body = document.getElementById('basicInfoBody');
+      const chevron = document.getElementById('basicInfoChevron');
+      if (basicInfoExpanded) {
+        body.classList.remove('hidden');
+        chevron.classList.remove('rotate-180');
+      } else {
+        body.classList.add('hidden');
+        chevron.classList.add('rotate-180');
+      }
+    }
+
+    function updateBasicSummary() {
+      const dateVal = document.getElementById('workDate').value;
+      const siteVal = document.getElementById('siteName').value.trim();
+      const summaryEl = document.getElementById('basicInfoSummary');
+      const parts = [];
+      if (siteVal) parts.push(siteVal);
+      if (dateVal) parts.push(dateVal);
+      summaryEl.textContent = parts.length ? `· ${parts.join(' / ')}` : '';
+    }
+
+    /** 보관된 기록 수정 중 배너 및 버튼 라벨 동기화 */
+    function updateEditingBanner() {
+      const banner = document.getElementById('editingRecordBanner');
+      const labelEl = document.getElementById('editingRecordLabel');
+      const quickSaveLabel = document.getElementById('quickSaveLabel');
+      const previewSaveLabel = document.getElementById('previewSaveBtnLabel');
+
+      const editingRec = currentEditingRecordId
+        ? meetingRecords.find((r) => r.id === currentEditingRecordId)
+        : null;
+
+      if (!editingRec) {
+        currentEditingRecordId = null;
+        if (banner) banner.classList.add('hidden');
+        if (quickSaveLabel) quickSaveLabel.textContent = '보관 저장';
+        if (previewSaveLabel) previewSaveLabel.textContent = '보관함에만 저장하기';
+        return;
+      }
+
+      const displaySite = editingRec.siteName || '현장명 미입력';
+      const displayDate = editingRec.workDate ? ` (${editingRec.workDate})` : '';
+      if (labelEl) labelEl.textContent = `${displaySite}${displayDate}`;
+      if (banner) banner.classList.remove('hidden');
+      if (quickSaveLabel) quickSaveLabel.textContent = '수정 저장';
+      if (previewSaveLabel) previewSaveLabel.textContent = '현재 기록에 덮어쓰기 저장';
+    }
+
+    /** 휴대폰 번호 자동 하이픈 포맷팅 */
+    function formatPhoneInput(inputEl) {
+      let digits = inputEl.value.replace(/[^0-9]/g, '').slice(0, 11);
+      let formatted = digits;
+      if (digits.length > 7) {
+        formatted = `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+      } else if (digits.length > 3) {
+        formatted = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      }
+      inputEl.value = formatted;
+    }
+
+    /* =========================================================================
+       6. 시공 공간 리스트 렌더링 및 추가 공간 관리
+       ========================================================================= */
+
+    function renderSpaces() {
+      const container = document.getElementById('spacesContainer');
+      if (!container) return;
+
+      const groupsToRender = [...DEFAULT_SPACE_GROUPS];
+      if (customSpaces.length > 0) {
+        groupsToRender.push({
+          groupName: '추가한 공간',
+          isCustomGroup: true,
+          spaces: customSpaces
+        });
+      }
+
+      container.innerHTML = groupsToRender
+        .map((group) => {
+          const cardsHtml = group.spaces
+            .map((sp) => {
+              const sel = selections[sp.id];
+              const isSelected = Boolean(sel);
+              const cardClasses = isSelected
+                ? 'bg-blue-50/60 border-blue-500 shadow-sm'
+                : 'bg-white border-slate-200 hover:border-slate-300';
+
+              const detailHtml = isSelected
+                ? `
+                  <div class="flex items-center gap-2 mt-1 min-w-0">
+                    <span class="w-4 h-4 rounded-full border border-slate-300 shrink-0" style="background-color: ${safeHex(sel.colorHex)};"></span>
+                    <span class="text-xs font-bold text-blue-700 truncate">${escapeHtml(sel.typeName)} · ${escapeHtml(sel.colorName)}</span>
+                  </div>
+                  ${sel.memo ? `<div class="text-[11px] font-medium text-slate-500 mt-0.5 truncate">메모: ${escapeHtml(sel.memo)}</div>` : ''}
+                `
+                : `<div class="text-xs font-medium text-slate-400 mt-0.5">터치하여 줄눈 종류·색상 선택</div>`;
+
+              const removeBtn = group.isCustomGroup
+                ? `<button type="button" onclick="removeCustomSpace('${escapeHtml(sp.id)}', event)" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold border border-red-100 shrink-0" aria-label="추가 공간 삭제">삭제</button>`
+                : '';
+
+              const badgeHtml = isSelected
+                ? `<span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-extrabold shrink-0">변경</span>`
+                : `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold shrink-0">선택</span>`;
+
+              return `
+                <div
+                  role="button"
+                  tabindex="0"
+                  onclick="openSelectionSheet('${escapeHtml(sp.id)}')"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSelectionSheet('${escapeHtml(sp.id)}');}"
+                  class="w-full p-3.5 rounded-2xl border ${cardClasses} flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99] transition"
+                >
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(sp.name)}</div>
+                    ${detailHtml}
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${removeBtn}
+                    ${badgeHtml}
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          return `
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-slate-500 px-1 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full ${group.isCustomGroup ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                <span>${escapeHtml(group.groupName)}</span>
+              </div>
+              <div class="space-y-2">${cardsHtml}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+      const validIds = new Set(getAllSpaces().map((sp) => sp.id));
+      const count = Object.keys(selections).filter((id) => validIds.has(id)).length;
+      document.getElementById('selectedCount').textContent = String(count);
+    }
+
+    function showAddSpaceForm() {
+      document.getElementById('addSpaceToggleArea').classList.add('hidden');
+      document.getElementById('addSpaceForm').classList.remove('hidden');
+      const input = document.getElementById('newSpaceInput');
+      input.value = '';
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function hideAddSpaceForm() {
+      document.getElementById('addSpaceForm').classList.add('hidden');
+      document.getElementById('addSpaceToggleArea').classList.remove('hidden');
+    }
+
+    function addCustomSpace() {
+      const input = document.getElementById('newSpaceInput');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('추가할 공간 이름을 입력해 주세요.', true);
+        return;
+      }
+      const newSpace = {
+        id: generateId('sp_custom'),
+        name: name
+      };
+      customSpaces.push(newSpace);
+      saveCustomSpaces();
+      hideAddSpaceForm();
+      renderSpaces();
+      showToast(`'${name}' 공간이 추가되었습니다.`);
+    }
+
+    function removeCustomSpace(spaceId, event) {
+      if (event) event.stopPropagation();
+      const target = customSpaces.find((sp) => sp.id === spaceId);
+      if (!target) return;
+
+      openConfirmModal(
+        '추가 공간 삭제',
+        `'${target.name}' 공간을 목록에서 삭제할까요? (이미 보관된 미팅 기록에는 그대로 남습니다)`,
+        () => {
+          customSpaces = customSpaces.filter((sp) => sp.id !== spaceId);
+          delete selections[spaceId];
+          saveCustomSpaces();
+          renderSpaces();
+          showToast('추가 공간을 삭제했습니다.');
+        },
+        '삭제'
+      );
+    }
+
+    /* =========================================================================
+       7. 단계별 선택 바텀시트 (STEP 1: 줄눈 종류 -> STEP 2: 줄눈 색상)
+       ========================================================================= */
+
+    function openSelectionSheet(spaceId) {
+      const space = findSpaceById(spaceId);
+      if (!space) return;
+
+      activeSpaceId = spaceId;
+      const existing = selections[spaceId] || null;
+      const existingType = existing ? findTypeById(existing.typeId) : null;
+      tempTypeId = existingType ? existingType.id : null;
+      tempFinish = existing && existingType && existingType.hasFinishSplit
+        ? normalizeFinish(existing.finish)
+        : 'non_pearl';
+      tempSubFilter = 'all';
+
+      document.getElementById('sheetSpaceTitle').textContent = space.name;
+      document.getElementById('colorSearchInput').value = '';
+      document.getElementById('spaceMemoInput').value = existing ? existing.memo || '' : '';
+      toggleInlineAddColor(false);
+
+      // 이전 선택 퀵 버튼 표시 여부
+      const quickArea = document.getElementById('quickApplyArea');
+      if (lastSelection) {
+        quickArea.classList.remove('hidden');
+        document.getElementById('quickApplyText').textContent = `${lastSelection.typeName} · ${lastSelection.colorName}`;
+        document.getElementById('quickApplyChip').style.backgroundColor = safeHex(lastSelection.colorHex);
+      } else {
+        quickArea.classList.add('hidden');
+      }
+
+      // 선택 해제 버튼 표시 여부 (이미 선택된 공간일 때)
+      const clearArea = document.getElementById('sheetClearArea');
+      if (existing) {
+        clearArea.classList.remove('hidden');
+      } else {
+        clearArea.classList.add('hidden');
+      }
+
+      renderGroutTypeGrid();
+      goToSheetStep(1);
+
+      const sheet = document.getElementById('selectionSheet');
+      sheet.classList.remove('sheet-closed', 'pointer-events-none');
+      sheet.setAttribute('aria-hidden', 'false');
+      syncBodyScrollLock();
+    }
+
+    function closeSelectionSheet() {
+      const sheet = document.getElementById('selectionSheet');
+      sheet.classList.add('sheet-closed', 'pointer-events-none');
+      sheet.setAttribute('aria-hidden', 'true');
+      activeSpaceId = null;
+      syncBodyScrollLock();
+    }
+
+    function goToSheetStep(step) {
+      const tab1 = document.getElementById('tabStep1');
+      const tab2 = document.getElementById('tabStep2');
+      const content1 = document.getElementById('sheetStep1Content');
+      const content2 = document.getElementById('sheetStep2Content');
+      const badge = document.getElementById('sheetStepBadge');
+
+      if (step === 2) {
+        if (!tempTypeId) {
+          if (catalog.length === 0) {
+            showToast('등록된 줄눈 종류가 없습니다. 색상 관리에서 추가해 주세요.', true);
+            return;
+          }
+          showToast('먼저 줄눈 종류를 선택해 주세요.', true);
+          return;
+        }
+        badge.textContent = 'STEP 2 / 2';
+        tab1.className = 'py-2 rounded-lg text-xs font-extrabold transition text-slate-500';
+        tab2.className = 'py-2 rounded-lg text-xs font-extrabold transition bg-white text-blue-700 shadow-sm';
+        content1.classList.add('hidden');
+        content2.classList.remove('hidden');
+        renderColorGrid();
+      } else {
+        badge.textContent = 'STEP 1 / 2';
+        tab1.className = 'py-2 rounded-lg text-xs font-extrabold transition bg-white text-blue-700 shadow-sm';
+        tab2.className = 'py-2 rounded-lg text-xs font-extrabold transition text-slate-500';
+        content2.classList.add('hidden');
+        content1.classList.remove('hidden');
+      }
+    }
+
+    function renderGroutTypeGrid() {
+      const grid = document.getElementById('groutTypeGrid');
+      if (!grid) return;
+
+      if (catalog.length === 0) {
+        grid.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">등록된 줄눈 종류가 없습니다. 우측 상단 [색상]에서 추가하세요.</div>`;
+        return;
+      }
+
+      grid.innerHTML = catalog
+        .map((typeItem, idx) => {
+          const isCurrent = tempTypeId === typeItem.id;
+          const borderClass = isCurrent
+            ? 'border-blue-500 bg-blue-50/70'
+            : 'border-slate-200 bg-white hover:border-slate-300';
+
+          // 상위 5개 색상 미리보기 점
+          const dots = typeItem.colors
+            .slice(0, 5)
+            .map(
+              (c) =>
+                `<span class="w-3.5 h-3.5 rounded-full border border-slate-300 -ml-1 first:ml-0" style="background-color:${safeHex(c.hex)};"></span>`
+            )
+            .join('');
+
+          const recBadge = typeItem.recommended
+            ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-extrabold shrink-0">기본 추천</span>`
+            : '';
+
+          const nonPearlCount = countColorsByFinish(typeItem, 'non_pearl');
+          const pearlCount = countColorsByFinish(typeItem, 'pearl');
+
+          // 액상무펄 / 펄 분류가 있는 목차(폴리, 아스팍샤인)는 바로 터치 진입 버튼 제공
+          const splitPillsHtml = typeItem.hasFinishSplit
+            ? `
+              <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-slate-100">
+                <button
+                  type="button"
+                  onclick="event.stopPropagation();selectGroutType('${escapeHtml(typeItem.id)}', 'non_pearl')"
+                  class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-800 hover:text-blue-800 border border-slate-200 text-xs font-extrabold active:scale-95 transition"
+                >
+                  액상무펄 (${nonPearlCount})
+                </button>
+                <button
+                  type="button"
+                  onclick="event.stopPropagation();selectGroutType('${escapeHtml(typeItem.id)}', 'pearl')"
+                  class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold active:scale-95 transition"
+                >
+                  펄 (${pearlCount})
+                </button>
+              </div>
+            `
+            : '';
+
+          // 스타라이크 프로처럼 국내12/20·컬렉션 분류가 있으면 빠른 진입 칩 제공
+          const hasSub = hasCollectionMetadata(typeItem);
+          const kr12Count = hasSub ? typeItem.colors.filter((c) => c.kr12).length : 0;
+          const kr20Count = hasSub ? typeItem.colors.filter((c) => c.kr20).length : 0;
+          const subPillsHtml = !typeItem.hasFinishSplit && hasSub
+            ? `
+              <div class="flex items-center gap-1.5 mt-2.5 pt-2.5 border-t border-slate-100 flex-wrap">
+                <button
+                  type="button"
+                  onclick="event.stopPropagation();selectGroutType('${escapeHtml(typeItem.id)}', 'non_pearl', 'kr12')"
+                  class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold active:scale-95 transition"
+                >
+                  국내 12색 (${kr12Count})
+                </button>
+                <button
+                  type="button"
+                  onclick="event.stopPropagation();selectGroutType('${escapeHtml(typeItem.id)}', 'non_pearl', 'kr20')"
+                  class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-extrabold active:scale-95 transition"
+                >
+                  주요 20색 (${kr20Count})
+                </button>
+                <button
+                  type="button"
+                  onclick="event.stopPropagation();selectGroutType('${escapeHtml(typeItem.id)}', 'non_pearl', 'all')"
+                  class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-extrabold active:scale-95 transition"
+                >
+                  전체 (${typeItem.colors.length})
+                </button>
+              </div>
+            `
+            : '';
+
+          const countText = typeItem.hasFinishSplit
+            ? `액상무펄 ${nonPearlCount} · 펄 ${pearlCount}`
+            : `보유 색상 ${typeItem.colors.length}종`;
+
+          return `
+            <div
+              role="button"
+              tabindex="0"
+              onclick="selectGroutType('${escapeHtml(typeItem.id)}', 'non_pearl', 'all')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectGroutType('${escapeHtml(typeItem.id)}', 'non_pearl', 'all');}"
+              class="w-full p-3.5 rounded-2xl border ${borderClass} text-left cursor-pointer active:scale-[0.99] transition"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <span class="text-sm font-extrabold text-slate-900">${escapeHtml(typeItem.name)}</span>
+                    ${recBadge}
+                  </div>
+                  <div class="flex items-center gap-2 mt-1.5">
+                    <div class="flex items-center">${dots}</div>
+                    <span class="text-[11px] font-semibold text-slate-500">${countText}</span>
+                  </div>
+                </div>
+                <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+              ${splitPillsHtml}
+              ${subPillsHtml}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function selectGroutType(typeId, finish, subFilter = 'all') {
+      tempTypeId = typeId;
+      const typeItem = findTypeById(typeId);
+      if (typeItem && typeItem.hasFinishSplit) {
+        tempFinish = normalizeFinish(finish);
+      } else {
+        tempFinish = 'non_pearl';
+      }
+      tempSubFilter = subFilter || 'all';
+      renderGroutTypeGrid();
+      goToSheetStep(2);
+    }
+
+    /** STEP 2에서 액상무펄 / 펄 탭 전환 */
+    function selectSheetFinish(finish) {
+      tempFinish = normalizeFinish(finish);
+      tempSubFilter = 'all';
+      document.getElementById('colorSearchInput').value = '';
+      renderColorGrid();
+    }
+
+    /** STEP 2에서 컬렉션·라인업·국내유통 필터 전환 */
+    function selectSubFilter(filterKey) {
+      tempSubFilter = filterKey || 'all';
+      renderColorGrid();
+    }
+
+    function renderSubFilterTabs(typeItem, scopedColors) {
+      const area = document.getElementById('subFilterArea');
+      const tabsEl = document.getElementById('subFilterTabs');
+      const noteEl = document.getElementById('subFilterNote');
+      if (!area || !tabsEl) return;
+
+      const list = Array.isArray(scopedColors) ? scopedColors : typeItem.colors;
+      if (!colorsHaveFilterMetadata(list)) {
+        area.classList.add('hidden');
+        return;
+      }
+
+      area.classList.remove('hidden');
+      const totalCnt = list.length;
+      const prev15Cnt = list.filter((c) => c.prev15).length;
+      const newMicaCnt = list.filter((c) => c.collection === 'new_mica').length;
+      const classicMicaCnt = list.filter((c) => c.collection === 'classic_mica').length;
+      const kr12Cnt = list.filter((c) => c.kr12).length;
+      const kr20Cnt = list.filter((c) => c.kr20).length;
+      const classicCnt = list.filter((c) => c.collection === 'Classic').length;
+      const glamourCnt = list.filter((c) => c.collection === 'Glamour').length;
+
+      const isCleanpapaMica = newMicaCnt > 0 || classicMicaCnt > 0 || prev15Cnt > 0;
+      if (noteEl) {
+        noteEl.textContent = isCleanpapaMica
+          ? '※ 크린파파 고급 NEW 미카 칩 색상은 참고용 근사치이며, 실제 펄감·발색은 실물 샘플판으로 확인해 주세요. (애쉬 골드·올리브·리프 와인·마젠타 등 일부 품목은 재고 확인 권장)'
+          : '※ 제조사 공식 HEX가 비공개이므로 색상 칩은 참고용 근사치입니다. 정확한 색감은 실물 컬러북으로 확인해 주세요.';
+      }
+
+      const options = [
+        { key: 'all', label: `전체 (${totalCnt})` },
+        ...(prev15Cnt > 0 ? [{ key: 'prev15', label: `기존 15색 (${prev15Cnt})` }] : []),
+        ...(newMicaCnt > 0 && newMicaCnt < totalCnt ? [{ key: 'new_mica', label: `고급 NEW 미카 (${newMicaCnt})` }] : []),
+        ...(classicMicaCnt > 0 ? [{ key: 'classic_mica', label: `일반 미카 전용 (${classicMicaCnt})` }] : []),
+        ...(kr12Cnt > 0 ? [{ key: 'kr12', label: `국내 12색 (${kr12Cnt})` }] : []),
+        ...(kr20Cnt > 0 ? [{ key: 'kr20', label: `주요 20색 (${kr20Cnt})` }] : []),
+        ...(classicCnt > 0 ? [{ key: 'Classic', label: `Classic (${classicCnt})` }] : []),
+        ...(glamourCnt > 0 ? [{ key: 'Glamour', label: `Glamour (${glamourCnt})` }] : [])
+      ];
+
+      if (!options.some((opt) => opt.key === tempSubFilter)) {
+        tempSubFilter = 'all';
+      }
+
+      tabsEl.innerHTML = options
+        .map((opt) => {
+          const isActive = tempSubFilter === opt.key;
+          const cls = isActive
+            ? 'bg-[#1E293B] text-white border-[#1E293B] shadow-sm'
+            : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+          return `
+            <button
+              type="button"
+              onclick="selectSubFilter('${opt.key}')"
+              class="px-3 py-1.5 rounded-full border text-[11px] font-extrabold whitespace-nowrap shrink-0 active:scale-95 transition ${cls}"
+            >
+              ${escapeHtml(opt.label)}
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderColorGrid() {
+      const grid = document.getElementById('colorGrid');
+      const selectedTypeEl = document.getElementById('selectedTypeDisplay');
+      const finishTabs = document.getElementById('finishFilterTabs');
+      const btnNonPearl = document.getElementById('btnFinishNonPearl');
+      const btnPearl = document.getElementById('btnFinishPearl');
+      const searchInput = document.getElementById('colorSearchInput');
+      const inlineTitle = document.getElementById('inlineAddColorTitle');
+      const typeItem = findTypeById(tempTypeId);
+
+      if (!grid || !typeItem) return;
+
+      const activeFinish = typeItem.hasFinishSplit ? normalizeFinish(tempFinish) : null;
+      if (selectedTypeEl) {
+        selectedTypeEl.textContent = formatSelectionTypeName(typeItem, activeFinish);
+      }
+
+      if (finishTabs && btnNonPearl && btnPearl) {
+        if (typeItem.hasFinishSplit) {
+          finishTabs.classList.remove('hidden');
+          btnNonPearl.textContent = `액상무펄 (${countColorsByFinish(typeItem, 'non_pearl')})`;
+          btnPearl.textContent = `펄 (${countColorsByFinish(typeItem, 'pearl')})`;
+          btnNonPearl.className =
+            activeFinish === 'non_pearl'
+              ? 'min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold transition bg-white text-blue-700 shadow-sm'
+              : 'min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold transition text-slate-500';
+          btnPearl.className =
+            activeFinish === 'pearl'
+              ? 'min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold transition bg-white text-amber-800 shadow-sm'
+              : 'min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold transition text-slate-500';
+        } else {
+          finishTabs.classList.add('hidden');
+        }
+      }
+
+      if (inlineTitle) {
+        inlineTitle.textContent = typeItem.hasFinishSplit
+          ? `${formatSelectionTypeName(typeItem, activeFinish)} 새 색상 등록`
+          : `${typeItem.name} 새 색상 등록`;
+      }
+
+      const scopedColors = typeItem.hasFinishSplit
+        ? typeItem.colors.filter((c) => normalizeFinish(c.finish) === activeFinish)
+        : typeItem.colors;
+      const useSubFilter = colorsHaveFilterMetadata(scopedColors);
+      renderSubFilterTabs(typeItem, scopedColors);
+
+      if (searchInput) {
+        if (useSubFilter && !typeItem.hasFinishSplit) {
+          searchInput.placeholder = '번호·색상명·한글 검색 (예: 04, Nebbia, 화이트)...';
+        } else if (useSubFilter && activeFinish === 'pearl') {
+          searchInput.placeholder = '펄 색상·계열 검색 (예: 실버, 골드, 브라운, 핑크)...';
+        } else {
+          searchInput.placeholder = '색상명 빠른 검색...';
+        }
+      }
+
+      const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      const existing = activeSpaceId ? selections[activeSpaceId] : null;
+
+      const filtered = typeItem.colors
+        .map((c, idx) => ({ color: c, index: idx }))
+        .filter((entry) => {
+          const c = entry.color;
+          if (typeItem.hasFinishSplit && normalizeFinish(c.finish) !== activeFinish) {
+            return false;
+          }
+          if (useSubFilter && tempSubFilter !== 'all') {
+            if (tempSubFilter === 'prev15' && !c.prev15) return false;
+            if (tempSubFilter === 'new_mica' && c.collection !== 'new_mica') return false;
+            if (tempSubFilter === 'classic_mica' && c.collection !== 'classic_mica') return false;
+            if (tempSubFilter === 'kr12' && !c.kr12) return false;
+            if (tempSubFilter === 'kr20' && !c.kr20) return false;
+            if (tempSubFilter === 'Classic' && c.collection !== 'Classic') return false;
+            if (tempSubFilter === 'Glamour' && c.collection !== 'Glamour') return false;
+          }
+          if (keyword) {
+            const matchName = c.name.toLowerCase().includes(keyword);
+            const matchSub = c.sub ? c.sub.toLowerCase().includes(keyword) : false;
+            return matchName || matchSub;
+          }
+          return true;
+        });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-2 py-8 text-center text-xs font-semibold text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록되거나 검색된 색상이 없습니다.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map(({ color, index }) => {
+          const isPicked =
+            existing &&
+            existing.typeId === typeItem.id &&
+            existing.colorName === color.name &&
+            (!typeItem.hasFinishSplit || normalizeFinish(existing.finish) === activeFinish);
+          const borderClass = isPicked
+            ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200'
+            : 'border-slate-200 bg-white hover:border-slate-300';
+
+          const rankNum = scopedColors.indexOf(color) + 1;
+          const rankBadgeClass = rankNum <= 3
+            ? 'bg-slate-800 text-white'
+            : 'bg-slate-100 text-slate-400';
+          const rankBadgeHtml = rankNum > 0
+            ? `<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold ${rankBadgeClass}">${rankNum}</span>`
+            : '';
+
+          let badgeHtml = '';
+          if (color.kr12) {
+            badgeHtml = `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-extrabold">국내12</span>`;
+          } else if (color.kr20) {
+            badgeHtml = `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[9px] font-extrabold">주요20</span>`;
+          } else if (color.prev15) {
+            badgeHtml = `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">기존</span>`;
+          } else if (color.collection === 'classic_mica') {
+            badgeHtml = `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-extrabold">일반미카</span>`;
+          }
+
+          const subHtml = color.sub
+            ? `<span class="text-[10px] font-medium text-slate-400 leading-tight break-keep">${escapeHtml(color.sub)}</span>`
+            : '';
+
+          return `
+            <button
+              type="button"
+              onclick="selectColor(${index})"
+              class="relative p-3 rounded-2xl border ${borderClass} flex flex-col items-center gap-1.5 text-center active:scale-[0.97] transition"
+            >
+              ${rankBadgeHtml}
+              ${badgeHtml}
+              <span
+                class="w-12 h-12 rounded-full border-2 border-slate-200 shadow-inner shrink-0"
+                style="background-color: ${safeHex(color.hex)};"
+              ></span>
+              <span class="text-xs font-extrabold text-slate-800 leading-snug break-keep">${escapeHtml(color.name)}</span>
+              ${subHtml}
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectColor(colorIndex) {
+      if (!activeSpaceId || !tempTypeId) return;
+      const typeItem = findTypeById(tempTypeId);
+      if (!typeItem || !typeItem.colors[colorIndex]) return;
+
+      const color = typeItem.colors[colorIndex];
+      const memo = document.getElementById('spaceMemoInput').value.trim();
+      const finishVal = typeItem.hasFinishSplit ? normalizeFinish(color.finish || tempFinish) : null;
+      const displayTypeName = formatSelectionTypeName(typeItem, finishVal);
+
+      const chosen = {
+        typeId: typeItem.id,
+        typeName: displayTypeName,
+        finish: finishVal,
+        colorName: color.name,
+        colorHex: safeHex(color.hex),
+        memo: memo
+      };
+
+      selections[activeSpaceId] = chosen;
+      lastSelection = { ...chosen, memo: '' };
+      if (isAspakType(typeItem.id, displayTypeName)) {
+        document.getElementById('optDryGuide').checked = true;
+      }
+
+      const space = findSpaceById(activeSpaceId);
+      renderSpaces();
+      closeSelectionSheet();
+      showToast(`${space ? space.name : '공간'}: ${displayTypeName} · ${color.name} 선택`);
+    }
+
+    function applyLastSelection() {
+      if (!lastSelection || !activeSpaceId) return;
+      selections[activeSpaceId] = { ...lastSelection, memo: '' };
+      if (isAspakType(lastSelection.typeId, lastSelection.typeName)) {
+        document.getElementById('optDryGuide').checked = true;
+      }
+      renderSpaces();
+      closeSelectionSheet();
+      showToast('이전 선택을 그대로 적용했습니다.');
+    }
+
+    function clearActiveSpaceSelection() {
+      if (!activeSpaceId) return;
+      delete selections[activeSpaceId];
+      renderSpaces();
+      closeSelectionSheet();
+      showToast('해당 공간 선택을 해제했습니다.');
+    }
+
+    function toggleInlineAddColor(show) {
+      const btn = document.getElementById('btnShowInlineAddColor');
+      const form = document.getElementById('inlineAddColorForm');
+      if (show) {
+        btn.classList.add('hidden');
+        form.classList.remove('hidden');
+        document.getElementById('inlineColorName').value = '';
+        setTimeout(() => document.getElementById('inlineColorName').focus(), 50);
+      } else {
+        form.classList.add('hidden');
+        btn.classList.remove('hidden');
+      }
+    }
+
+    function saveInlineNewColor() {
+      const typeItem = findTypeById(tempTypeId);
+      if (!typeItem) return;
+
+      const name = document.getElementById('inlineColorName').value.trim();
+      const hex = safeHex(document.getElementById('inlineColorHex').value);
+
+      if (!name) {
+        showToast('새 색상 이름을 입력해 주세요.', true);
+        return;
+      }
+
+      const newColor = { name, hex };
+      if (typeItem.hasFinishSplit) {
+        newColor.finish = normalizeFinish(tempFinish);
+      }
+
+      typeItem.colors.push(newColor);
+      saveCatalog();
+      toggleInlineAddColor(false);
+      tempSubFilter = 'all';
+      renderGroutTypeGrid();
+      renderColorGrid();
+      showToast(`'${name}' 색상이 추가되었습니다.`);
+    }
+
+    /** 아스팍샤인 자재 여부 판별 */
+    function isAspakType(typeId, typeName) {
+      return (
+        typeId === 'aspak_shine' ||
+        typeId === 'aspak_non_pearl' ||
+        typeId === 'aspak_pearl' ||
+        String(typeName || '').includes('아스팍샤인')
+      );
+    }
+
+    /* =========================================================================
+       8. 미팅 기록 보관함 (저장 · 검색 · 불러오기 · 수정 · 재전달 · 삭제)
+       ========================================================================= */
+
+    function collectCurrentMeetingPayload() {
+      const workDate = document.getElementById('workDate').value.trim();
+      const siteName = document.getElementById('siteName').value.trim();
+      const customerPhone = document.getElementById('customerPhone').value.trim();
+      const fieldMemo = document.getElementById('fieldMemo').value.trim();
+
+      const allSpaces = getAllSpaces();
+      const items = allSpaces
+        .filter((sp) => Boolean(selections[sp.id]))
+        .map((sp) => {
+          const sel = selections[sp.id];
+          return {
+            spaceId: sp.id,
+            spaceName: sp.name,
+            typeId: sel.typeId,
+            typeName: sel.typeName,
+            finish: sel.finish || null,
+            colorName: sel.colorName,
+            colorHex: safeHex(sel.colorHex),
+            memo: sel.memo || ''
+          };
+        });
+
+      const options = {
+        optDryGuide: Boolean(document.getElementById('optDryGuide').checked),
+        optCareGuide: Boolean(document.getElementById('optCareGuide').checked),
+        optSiliconeGuide: Boolean(document.getElementById('optSiliconeGuide').checked)
+      };
+
+      return { workDate, siteName, customerPhone, fieldMemo, options, items };
+    }
+
+    function saveCurrentMeetingRecord({ forceNew = false, quiet = false, fromPreview = false } = {}) {
+      const payload = collectCurrentMeetingPayload();
+      const hasContent = payload.items.length > 0 || payload.siteName.length > 0 || payload.fieldMemo.length > 0;
+      if (!hasContent) {
+        if (!quiet) {
+          showToast('보관할 공간 선택이나 현장명·메모를 먼저 입력해 주세요.', true);
+        }
+        return null;
+      }
+
+      const nowIso = new Date().toISOString();
+      let savedRecord = null;
+      let isUpdate = false;
+
+      if (!forceNew && currentEditingRecordId) {
+        const idx = meetingRecords.findIndex((r) => r.id === currentEditingRecordId);
+        if (idx !== -1) {
+          isUpdate = true;
+          savedRecord = {
+            ...meetingRecords[idx],
+            ...payload,
+            updatedAt: nowIso
+          };
+          meetingRecords.splice(idx, 1);
+          meetingRecords.unshift(savedRecord);
+        }
+      }
+
+      if (!savedRecord) {
+        savedRecord = {
+          id: generateId('mtg'),
+          savedAt: nowIso,
+          updatedAt: nowIso,
+          ...payload
+        };
+        meetingRecords.unshift(savedRecord);
+        currentEditingRecordId = savedRecord.id;
+      }
+
+      saveMeetingRecords();
+      updateEditingBanner();
+
+      if (!quiet) {
+        const siteLabel = savedRecord.siteName || '현장명 미입력';
+        if (forceNew) {
+          showToast(`'${siteLabel}' 새 사본으로 보관했습니다.`);
+        } else if (isUpdate) {
+          showToast(`'${siteLabel}' 기록을 최신 내용으로 업데이트했습니다.`);
+        } else if (fromPreview) {
+          showToast(`'${siteLabel}' 미팅 내용을 보관함에 저장했습니다.`);
+        } else {
+          showToast(`'${siteLabel}' 미팅 내용을 보관함에 저장했습니다.`);
+        }
+      }
+      return savedRecord;
+    }
+
+    function openRecordsModal() {
+      const searchEl = document.getElementById('recordSearchInput');
+      if (searchEl) searchEl.value = '';
+      renderRecordsList();
+      document.getElementById('recordsModal').classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+
+    function closeRecordsModal() {
+      document.getElementById('recordsModal').classList.add('hidden');
+      syncBodyScrollLock();
+    }
+
+    function clearRecordSearch() {
+      const searchEl = document.getElementById('recordSearchInput');
+      if (!searchEl) return;
+      searchEl.value = '';
+      renderRecordsList();
+      searchEl.focus();
+    }
+
+    function renderRecordsList() {
+      const container = document.getElementById('recordsListContainer');
+      const summaryEl = document.getElementById('recordsSummaryText');
+      const searchEl = document.getElementById('recordSearchInput');
+      const clearBtn = document.getElementById('btnClearRecordSearch');
+      if (!container) return;
+
+      const keyword = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !keyword);
+
+      const filtered = meetingRecords.filter((rec) => {
+        if (!keyword) return true;
+        const fields = [
+          rec.siteName,
+          rec.customerPhone,
+          rec.workDate,
+          rec.fieldMemo,
+          ...rec.items.map((it) => `${it.spaceName} ${it.typeName} ${it.colorName} ${it.memo}`)
+        ];
+        return fields.some((f) => String(f || '').toLowerCase().includes(keyword));
+      });
+
+      if (summaryEl) {
+        summaryEl.textContent = keyword
+          ? `검색 ${filtered.length}건 / 전체 ${meetingRecords.length}건`
+          : `총 ${meetingRecords.length}건 보관 중`;
+      }
+
+      if (meetingRecords.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 px-4 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-2">
+            <div class="text-sm font-extrabold text-slate-500">아직 보관된 미팅 기록이 없습니다</div>
+            <p class="text-xs text-slate-400 leading-relaxed">색상을 선택한 뒤 하단 <b>[보관 저장]</b>을 누르거나<br/>고객에게 전달하면 여기에 자동 기록됩니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-8 text-center text-xs font-semibold text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+            '${escapeHtml(keyword)}' 검색 결과가 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((rec) => {
+          const isEditing = rec.id === currentEditingRecordId;
+          const cardCls = isEditing
+            ? 'bg-amber-50/70 border-amber-400 ring-1 ring-amber-200'
+            : 'bg-white border-slate-200';
+          const title = rec.siteName || '현장명 미입력';
+          const dots = rec.items
+            .slice(0, 5)
+            .map(
+              (it) =>
+                `<span class="w-4 h-4 rounded-full border border-slate-300 -ml-1 first:ml-0 shrink-0" style="background-color:${safeHex(it.colorHex)};"></span>`
+            )
+            .join('');
+
+          const previewLines = rec.items
+            .slice(0, 3)
+            .map(
+              (it) =>
+                `<div class="text-[11px] text-slate-600 truncate">• <span class="font-bold text-slate-800">${escapeHtml(it.spaceName)}</span>: ${escapeHtml(it.typeName)} / ${escapeHtml(it.colorName)}</div>`
+            )
+            .join('');
+          const moreHtml = rec.items.length > 3
+            ? `<div class="text-[10px] font-bold text-slate-400 pl-2">외 ${rec.items.length - 3}곳 더 있음</div>`
+            : '';
+
+          return `
+            <div class="p-3.5 rounded-2xl border ${cardCls} shadow-sm space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(title)}</span>
+                    ${isEditing ? `<span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-extrabold shrink-0">수정중</span>` : ''}
+                  </div>
+                  <div class="text-[11px] font-semibold text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                    ${rec.workDate ? `<span>시공 ${escapeHtml(rec.workDate)}</span>` : ''}
+                    ${rec.customerPhone ? `<span>· ${escapeHtml(rec.customerPhone)}</span>` : ''}
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold text-slate-400 shrink-0">${formatShortDateTime(rec.updatedAt)}</span>
+              </div>
+
+              ${rec.items.length > 0
+                ? `
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <div class="flex items-center">${dots}</div>
+                      <span class="text-[11px] font-extrabold text-blue-700">${rec.items.length}곳 선택</span>
+                    </div>
+                    ${previewLines}
+                    ${moreHtml}
+                  </div>
+                `
+                : `<div class="text-[11px] text-slate-400 bg-slate-50 rounded-xl px-2.5 py-2">선택된 공간 없음 (메모 위주 기록)</div>`
+              }
+
+              ${rec.fieldMemo ? `<div class="text-[11px] text-slate-600 bg-blue-50/40 rounded-lg px-2.5 py-1.5 line-clamp-2">메모: ${escapeHtml(rec.fieldMemo)}</div>` : ''}
+
+              <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                <button
+                  type="button"
+                  onclick="loadRecordIntoEditor('${escapeHtml(rec.id)}', false)"
+                  class="min-h-[38px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold active:scale-95 transition"
+                >
+                  불러오기
+                </button>
+                <button
+                  type="button"
+                  onclick="loadRecordIntoEditor('${escapeHtml(rec.id)}', true)"
+                  class="min-h-[38px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold active:scale-95 transition"
+                >
+                  다시 전달
+                </button>
+                <button
+                  type="button"
+                  onclick="requestDeleteRecord('${escapeHtml(rec.id)}')"
+                  class="min-h-[38px] rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-extrabold active:scale-95 transition"
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function loadRecordIntoEditor(recordId, openPreviewAfter = false) {
+      const rec = meetingRecords.find((r) => r.id === recordId);
+      if (!rec) return;
+
+      // 삭제된 커스텀 공간이 기록에 남아있으면 자동으로 복구해 유실 방지
+      const knownIds = new Set(getAllSpaces().map((sp) => sp.id));
+      let addedMissingSpace = false;
+      const nextSelections = {};
+      rec.items.forEach((it) => {
+        if (!knownIds.has(it.spaceId)) {
+          customSpaces.push({ id: it.spaceId, name: it.spaceName });
+          knownIds.add(it.spaceId);
+          addedMissingSpace = true;
+        }
+        nextSelections[it.spaceId] = {
+          typeId: it.typeId,
+          typeName: it.typeName,
+          finish: it.finish || null,
+          colorName: it.colorName,
+          colorHex: safeHex(it.colorHex),
+          memo: it.memo || ''
+        };
+      });
+      if (addedMissingSpace) saveCustomSpaces();
+
+      selections = nextSelections;
+      currentEditingRecordId = rec.id;
+      document.getElementById('workDate').value = rec.workDate || getTodayDateString();
+      document.getElementById('siteName').value = rec.siteName || '';
+      document.getElementById('customerPhone').value = rec.customerPhone || '';
+      document.getElementById('fieldMemo').value = rec.fieldMemo || '';
+      document.getElementById('optDryGuide').checked = rec.options.optDryGuide !== false;
+      document.getElementById('optCareGuide').checked = Boolean(rec.options.optCareGuide);
+      document.getElementById('optSiliconeGuide').checked = Boolean(rec.options.optSiliconeGuide);
+
+      updateBasicSummary();
+      updateEditingBanner();
+      renderSpaces();
+      closeRecordsModal();
+
+      if (openPreviewAfter) {
+        if (rec.items.length > 0) {
+          openPreviewModal();
+        } else {
+          showToast('선택된 공간이 없어 편집 화면으로 불러왔습니다.');
+        }
+      } else {
+        showToast(`'${rec.siteName || '미팅 기록'}' 내용을 불러왔습니다.`);
+      }
+    }
+
+    function requestDeleteRecord(recordId) {
+      const rec = meetingRecords.find((r) => r.id === recordId);
+      if (!rec) return;
+      const label = rec.siteName || '현장명 미입력';
+      openConfirmModal(
+        '미팅 기록 삭제',
+        `'${label}' (${rec.workDate || '날짜 미입력'}) 기록을 보관함에서 영구 삭제할까요?`,
+        () => {
+          meetingRecords = meetingRecords.filter((r) => r.id !== recordId);
+          if (currentEditingRecordId === recordId) {
+            currentEditingRecordId = null;
+            updateEditingBanner();
+          }
+          saveMeetingRecords();
+          renderRecordsList();
+          showToast('보관된 미팅 기록을 삭제했습니다.');
+        },
+        '삭제'
+      );
+    }
+
+    function startNewMeetingClean() {
+      openConfirmModal(
+        '새 미팅 작성',
+        '현재 수정 중인 기록을 닫고 빈 화면에서 새 미팅을 시작할까요? (기존 보관함 기록은 유지됩니다)',
+        () => {
+          resetEditorFields();
+          showToast('새 미팅 작성을 시작합니다.');
+        },
+        '새 미팅'
+      );
+    }
+
+    /* =========================================================================
+       9. 색상 · 자재 관리 모달 (CRUD + 순서 변경 + JSON 백업/복원)
+       ========================================================================= */
+
+    function resetQuickOrderState() {
+      quickOrderMode = false;
+      quickOrderPicked = [];
+    }
+
+    function openManageModal(targetTypeId, targetFinish, targetTab) {
+      resetQuickOrderState();
+      if (targetFinish) {
+        manageFinish = normalizeFinish(targetFinish);
+      }
+      if (targetTab) {
+        currentManageTab = targetTab;
+      } else if (targetTypeId) {
+        currentManageTab = 'colors';
+      }
+      populateManageTypeSelect(targetTypeId);
+      switchManageTab(currentManageTab || 'colors');
+      document.getElementById('manageModal').classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+
+    /** 현장 선택 바텀시트(STEP 2)에서 현재 보고 있는 자재·분류의 순서 편집으로 바로 이동 */
+    function openOrderEditorFromSheet() {
+      if (!tempTypeId) return;
+      const typeItem = findTypeById(tempTypeId);
+      if (!typeItem) return;
+      const searchEl = document.getElementById('mgrColorSearchInput');
+      if (searchEl) searchEl.value = '';
+      openManageModal(typeItem.id, typeItem.hasFinishSplit ? tempFinish : 'non_pearl', 'colors');
+    }
+
+    function closeManageModal() {
+      cancelActiveDrag();
+      resetQuickOrderState();
+      document.getElementById('manageModal').classList.add('hidden');
+      const sheetOpen = !document.getElementById('selectionSheet').classList.contains('sheet-closed');
+      if (sheetOpen && tempTypeId) {
+        renderGroutTypeGrid();
+        renderColorGrid();
+      }
+      syncBodyScrollLock();
+    }
+
+    function switchManageTab(tab) {
+      if (tab !== 'colors') {
+        cancelActiveDrag();
+        resetQuickOrderState();
+      }
+      currentManageTab = tab;
+      const tabs = {
+        colors: { btn: 'mTabColors', panel: 'manageColorsPanel' },
+        types: { btn: 'mTabTypes', panel: 'manageTypesPanel' },
+        backup: { btn: 'mTabBackup', panel: 'manageBackupPanel' }
+      };
+
+      Object.keys(tabs).forEach((key) => {
+        const btn = document.getElementById(tabs[key].btn);
+        const panel = document.getElementById(tabs[key].panel);
+        if (key === tab) {
+          btn.className = 'py-2 rounded-xl text-xs font-extrabold transition bg-white text-slate-900 shadow-sm';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'py-2 rounded-xl text-xs font-extrabold transition text-slate-500';
+          panel.classList.add('hidden');
+        }
+      });
+
+      if (tab === 'colors') {
+        populateManageTypeSelect(document.getElementById('manageTypeSelect').value);
+      } else if (tab === 'types') {
+        renderManageTypeList();
+      }
+    }
+
+    function populateManageTypeSelect(keepId) {
+      const sel = document.getElementById('manageTypeSelect');
+      if (!sel) return;
+      if (catalog.length === 0) {
+        sel.innerHTML = `<option value="">등록된 종류 없음</option>`;
+        document.getElementById('manageFinishRow').classList.add('hidden');
+        return;
+      }
+      sel.innerHTML = catalog
+        .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${t.colors.length}종)</option>`)
+        .join('');
+      if (keepId && findTypeById(keepId)) {
+        sel.value = keepId;
+      }
+      renderManageColorList();
+    }
+
+    function onManageTypeChange() {
+      cancelActiveDrag();
+      resetQuickOrderState();
+      manageFinish = 'non_pearl';
+      const searchEl = document.getElementById('mgrColorSearchInput');
+      if (searchEl) searchEl.value = '';
+      renderManageColorList();
+    }
+
+    function setManageFinish(finish) {
+      cancelActiveDrag();
+      resetQuickOrderState();
+      manageFinish = normalizeFinish(finish);
+      renderManageColorList();
+    }
+
+    function clearMgrColorSearch() {
+      const searchEl = document.getElementById('mgrColorSearchInput');
+      if (!searchEl) return;
+      searchEl.value = '';
+      renderManageColorList();
+      searchEl.focus();
+    }
+
+    function getScopeColorIndices(typeItem, finish) {
+      if (!typeItem || !Array.isArray(typeItem.colors)) return [];
+      if (!typeItem.hasFinishSplit) {
+        return typeItem.colors.map((_, i) => i);
+      }
+      const target = normalizeFinish(finish);
+      return typeItem.colors
+        .map((c, i) => (normalizeFinish(c.finish) === target ? i : -1))
+        .filter((i) => i !== -1);
+    }
+
+    function reorderWithinScope(typeItem, finish, orderedOrigIndices) {
+      const scopePositions = getScopeColorIndices(typeItem, finish);
+      if (scopePositions.length !== orderedOrigIndices.length) return false;
+      const orderedItems = orderedOrigIndices.map((idx) => typeItem.colors[idx]);
+      scopePositions.forEach((pos, i) => {
+        typeItem.colors[pos] = orderedItems[i];
+      });
+      return true;
+    }
+
+    function refreshAfterOrderChange() {
+      saveCatalog();
+      renderManageColorList();
+      const sheetOpen = !document.getElementById('selectionSheet').classList.contains('sheet-closed');
+      if (sheetOpen && tempTypeId) {
+        renderGroutTypeGrid();
+        renderColorGrid();
+      }
+    }
+
+    function findMatchingOrderTargets(sourceTypeItem, sourceFinish) {
+      if (!sourceTypeItem) return [];
+      const sourceIndices = getScopeColorIndices(sourceTypeItem, sourceFinish);
+      const sourceNames = new Set(
+        sourceIndices.map((i) => sourceTypeItem.colors[i].name.trim()).filter(Boolean)
+      );
+      if (sourceNames.size < 3) return [];
+
+      const targets = [];
+      catalog.forEach((t) => {
+        const scopes = t.hasFinishSplit ? ['non_pearl', 'pearl'] : [null];
+        scopes.forEach((f) => {
+          const isSame =
+            t.id === sourceTypeItem.id &&
+            (!sourceTypeItem.hasFinishSplit || f === normalizeFinish(sourceFinish));
+          if (isSame) return;
+
+          const tIndices = getScopeColorIndices(t, f);
+          if (tIndices.length === 0) return;
+
+          let overlap = 0;
+          tIndices.forEach((i) => {
+            if (sourceNames.has(t.colors[i].name.trim())) overlap += 1;
+          });
+
+          if (
+            overlap >= 3 &&
+            overlap / tIndices.length >= 0.5 &&
+            overlap / sourceNames.size >= 0.5
+          ) {
+            targets.push({
+              typeId: t.id,
+              finish: f,
+              label: formatSelectionTypeName(t, f),
+              overlap
+            });
+          }
+        });
+      });
+      return targets;
+    }
+
+    function requestSyncOrderToOthers() {
+      const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+      if (!typeItem) return;
+      const activeFinish = typeItem.hasFinishSplit ? normalizeFinish(manageFinish) : null;
+      const targets = findMatchingOrderTargets(typeItem, activeFinish);
+      if (targets.length === 0) {
+        showToast('순서를 맞출 수 있는 유사 색상 목록이 없습니다.', true);
+        return;
+      }
+
+      const sourceLabel = formatSelectionTypeName(typeItem, activeFinish);
+      const targetLabels = targets.map((t) => `'${t.label}'`).join(', ');
+
+      openConfirmModal(
+        '다른 자재에 순서 적용',
+        `현재 '${sourceLabel}'의 색상 순서를 ${targetLabels} 목록에도 똑같이 적용할까요? (각 자재의 색상 코드·메모는 유지되고 순서만 바뀝니다)`,
+        () => {
+          const sourceIndices = getScopeColorIndices(typeItem, activeFinish);
+          const rankMap = new Map();
+          sourceIndices.forEach((origIdx, rank) => {
+            const key = typeItem.colors[origIdx].name.trim();
+            if (!rankMap.has(key)) rankMap.set(key, rank);
+          });
+
+          targets.forEach((tgt) => {
+            const tItem = findTypeById(tgt.typeId);
+            if (!tItem) return;
+            const tIndices = getScopeColorIndices(tItem, tgt.finish);
+            const sortedIndices = tIndices
+              .map((origIdx, pos) => ({
+                origIdx,
+                pos,
+                rank: rankMap.has(tItem.colors[origIdx].name.trim())
+                  ? rankMap.get(tItem.colors[origIdx].name.trim())
+                  : Number.MAX_SAFE_INTEGER
+              }))
+              .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.pos - b.pos))
+              .map((entry) => entry.origIdx);
+
+            reorderWithinScope(tItem, tgt.finish, sortedIndices);
+          });
+
+          refreshAfterOrderChange();
+          showToast(`${targets.length}개 목록에 같은 순서를 적용했습니다.`);
+        },
+        '적용'
+      );
+    }
+
+    function renderManageColorList() {
+      const typeId = document.getElementById('manageTypeSelect').value;
+      const listEl = document.getElementById('manageColorList');
+      const finishRow = document.getElementById('manageFinishRow');
+      const btnNonPearl = document.getElementById('btnMgrFinishNonPearl');
+      const btnPearl = document.getElementById('btnMgrFinishPearl');
+      const searchEl = document.getElementById('mgrColorSearchInput');
+      const clearBtn = document.getElementById('btnClearMgrSearch');
+      const orderToolbar = document.getElementById('mgrOrderToolbar');
+      const quickBanner = document.getElementById('quickOrderBanner');
+      const quickCountEl = document.getElementById('quickOrderCount');
+      const applyQuickBtn = document.getElementById('btnApplyQuickOrder');
+      const addColorBox = document.getElementById('mgrAddColorBox');
+      const btnSyncOrder = document.getElementById('btnSyncOrder');
+      const keyword = (searchEl ? searchEl.value : '').trim().toLowerCase();
+      const typeItem = findTypeById(typeId);
+
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !keyword);
+      }
+
+      if (!typeItem) {
+        finishRow.classList.add('hidden');
+        orderToolbar.classList.add('hidden');
+        quickBanner.classList.add('hidden');
+        addColorBox.classList.remove('hidden');
+        listEl.className = 'space-y-2 pb-3';
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">먼저 [줄눈 종류] 탭에서 자재를 추가해 주세요.</div>`;
+        return;
+      }
+
+      const activeFinish = typeItem.hasFinishSplit ? normalizeFinish(manageFinish) : null;
+      if (typeItem.hasFinishSplit) {
+        finishRow.classList.remove('hidden');
+        btnNonPearl.textContent = `액상무펄 (${countColorsByFinish(typeItem, 'non_pearl')})`;
+        btnPearl.textContent = `펄 (${countColorsByFinish(typeItem, 'pearl')})`;
+        btnNonPearl.className =
+          activeFinish === 'non_pearl'
+            ? 'min-h-[40px] py-2 rounded-lg text-xs font-extrabold transition bg-white text-blue-700 shadow-sm'
+            : 'min-h-[40px] py-2 rounded-lg text-xs font-extrabold transition text-slate-500';
+        btnPearl.className =
+          activeFinish === 'pearl'
+            ? 'min-h-[40px] py-2 rounded-lg text-xs font-extrabold transition bg-white text-amber-800 shadow-sm'
+            : 'min-h-[40px] py-2 rounded-lg text-xs font-extrabold transition text-slate-500';
+      } else {
+        finishRow.classList.add('hidden');
+      }
+
+      const scopePositions = getScopeColorIndices(typeItem, activeFinish);
+      const matchingTargets = findMatchingOrderTargets(typeItem, activeFinish);
+      if (btnSyncOrder) {
+        btnSyncOrder.classList.toggle('hidden', matchingTargets.length === 0);
+      }
+
+      if (quickOrderMode) {
+        orderToolbar.classList.add('hidden');
+        addColorBox.classList.add('hidden');
+        quickBanner.classList.remove('hidden');
+        quickCountEl.textContent = `${quickOrderPicked.length}개`;
+        applyQuickBtn.disabled = quickOrderPicked.length === 0;
+      } else {
+        quickBanner.classList.add('hidden');
+        orderToolbar.classList.toggle('hidden', scopePositions.length < 2);
+        addColorBox.classList.remove('hidden');
+      }
+
+      const visibleEntries = scopePositions
+        .map((origIdx, scopeIdx) => ({
+          color: typeItem.colors[origIdx],
+          origIdx,
+          rank: scopeIdx + 1
+        }))
+        .filter((entry) => {
+          if (!keyword) return true;
+          const matchName = entry.color.name.toLowerCase().includes(keyword);
+          const matchSub = entry.color.sub ? entry.color.sub.toLowerCase().includes(keyword) : false;
+          return matchName || matchSub;
+        });
+
+      if (visibleEntries.length === 0) {
+        listEl.className = 'space-y-2 pb-3';
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">${keyword ? '검색된 색상이 없습니다.' : '등록된 색상이 없습니다. 위에서 추가해 주세요.'}</div>`;
+        return;
+      }
+
+      if (quickOrderMode) {
+        listEl.className = 'grid grid-cols-2 gap-2 pb-4';
+        listEl.innerHTML = visibleEntries
+          .map(({ color, origIdx, rank }) => {
+            const pickedOrder = quickOrderPicked.indexOf(origIdx);
+            const isPicked = pickedOrder !== -1;
+            const tileClass = isPicked
+              ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200'
+              : 'border-slate-200 bg-white hover:border-slate-300';
+            const badgeHtml = isPicked
+              ? `<span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shadow-sm shrink-0">${pickedOrder + 1}</span>`
+              : `<span class="w-6 h-6 rounded-full bg-slate-100 text-slate-400 text-[10px] font-bold flex items-center justify-center shrink-0">${rank}</span>`;
+
+            return `
+              <button
+                type="button"
+                onclick="toggleQuickOrderPick(${origIdx})"
+                class="p-2.5 rounded-2xl border ${tileClass} flex items-center gap-2 text-left active:scale-[0.97] transition"
+              >
+                <div class="relative shrink-0">
+                  <span class="block w-8 h-8 rounded-full border border-slate-300 shadow-inner" style="background-color:${safeHex(color.hex)};"></span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-extrabold text-slate-900 leading-tight truncate">${escapeHtml(color.name)}</div>
+                  ${color.sub ? `<div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(color.sub)}</div>` : ''}
+                </div>
+                ${badgeHtml}
+              </button>
+            `;
+          })
+          .join('');
+        return;
+      }
+
+      listEl.className = 'space-y-2 pb-3';
+      const isFiltering = Boolean(keyword);
+
+      listEl.innerHTML = visibleEntries
+        .map(({ color, origIdx, rank }, viewIdx) => {
+          const disableUp = isFiltering || viewIdx === 0 ? 'opacity-30 pointer-events-none' : '';
+          const disableDown = isFiltering || viewIdx === visibleEntries.length - 1 ? 'opacity-30 pointer-events-none' : '';
+          const disableTop = rank === 1 ? 'opacity-30 pointer-events-none' : '';
+          const handleCls = isFiltering ? 'opacity-30' : 'text-slate-400 hover:text-slate-700';
+          const rankBtnCls = rank <= 3
+            ? 'bg-slate-800 text-white border-slate-800'
+            : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200';
+
+          return `
+            <div data-orig-idx="${origIdx}" class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2 transition-shadow">
+              <div class="flex items-center gap-1.5">
+                <div
+                  role="button"
+                  tabindex="0"
+                  onpointerdown="startColorDrag(event, ${origIdx})"
+                  class="drag-handle w-7 h-9 rounded-lg flex items-center justify-center shrink-0 ${handleCls}"
+                  aria-label="끌어서 순서 변경"
+                  title="끌어서 순서 변경"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16" />
+                  </svg>
+                </div>
+                <button
+                  type="button"
+                  onclick="openRankMoveModal(${origIdx})"
+                  class="min-w-[30px] h-9 px-1 rounded-lg border text-[11px] font-extrabold shrink-0 active:scale-95 transition ${rankBtnCls}"
+                  title="터치해서 순위 번호 직접 입력"
+                  aria-label="현재 ${rank}위, 순위 이동"
+                >
+                  ${rank}
+                </button>
+                <input
+                  type="color"
+                  value="${safeHex(color.hex)}"
+                  onchange="mgrUpdateColorHex(${origIdx}, this.value)"
+                  class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer shrink-0"
+                  aria-label="색상 코드 변경"
+                />
+                <input
+                  type="text"
+                  value="${escapeHtml(color.name)}"
+                  onchange="mgrUpdateColorName(${origIdx}, this.value)"
+                  class="flex-1 min-h-[38px] px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 min-w-0 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  aria-label="색상 이름 수정"
+                />
+                <button
+                  type="button"
+                  onclick="mgrDeleteColor(${origIdx})"
+                  class="w-8 h-9 rounded-lg bg-red-50 text-red-600 text-xs font-extrabold shrink-0 active:scale-95"
+                  aria-label="삭제"
+                >✕</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 pl-1">
+                <div class="text-[10px] text-slate-400 font-medium truncate min-w-0">${color.sub ? escapeHtml(color.sub) : safeHex(color.hex)}</div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="mgrMoveColorToTop(${origIdx})" class="px-2 h-7 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-extrabold active:scale-95 ${disableTop}" aria-label="맨 위로 이동">맨위</button>
+                  <button type="button" onclick="mgrMoveColor(${origIdx}, -1)" class="w-7 h-7 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold active:scale-95 ${disableUp}" aria-label="위로 한 칸 이동">▲</button>
+                  <button type="button" onclick="mgrMoveColor(${origIdx}, 1)" class="w-7 h-7 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold active:scale-95 ${disableDown}" aria-label="아래로 한 칸 이동">▼</button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleQuickOrderMode(enable) {
+      cancelActiveDrag();
+      quickOrderMode = Boolean(enable);
+      quickOrderPicked = [];
+      if (quickOrderMode) {
+        const scrollBody = document.getElementById('manageScrollBody');
+        if (scrollBody) scrollBody.scrollTop = 0;
+      }
+      renderManageColorList();
+    }
+
+    function toggleQuickOrderPick(origIdx) {
+      if (!quickOrderMode) return;
+      const existingPos = quickOrderPicked.indexOf(origIdx);
+      if (existingPos !== -1) {
+        quickOrderPicked.splice(existingPos, 1);
+      } else {
+        quickOrderPicked.push(origIdx);
+      }
+      renderManageColorList();
+    }
+
+    function clearQuickOrderPicks() {
+      quickOrderPicked = [];
+      renderManageColorList();
+    }
+
+    function applyQuickOrder() {
+      const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+      if (!typeItem || quickOrderPicked.length === 0) return;
+
+      const activeFinish = typeItem.hasFinishSplit ? normalizeFinish(manageFinish) : null;
+      const scopePositions = getScopeColorIndices(typeItem, activeFinish);
+      const validPicked = quickOrderPicked.filter((idx) => scopePositions.includes(idx));
+      if (validPicked.length === 0) return;
+
+      const pickedSet = new Set(validPicked);
+      const remaining = scopePositions.filter((idx) => !pickedSet.has(idx));
+      reorderWithinScope(typeItem, activeFinish, [...validPicked, ...remaining]);
+
+      const count = validPicked.length;
+      resetQuickOrderState();
+      const searchEl = document.getElementById('mgrColorSearchInput');
+      if (searchEl) searchEl.value = '';
+      refreshAfterOrderChange();
+
+      const scrollBody = document.getElementById('manageScrollBody');
+      if (scrollBody) scrollBody.scrollTop = 0;
+      showToast(`선택한 ${count}개 색상을 맨 위(1~${count}위)로 정렬했습니다.`);
+    }
+
+    function mgrMoveColorToRank(origIdx, targetRank1Based) {
+      const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+      if (!typeItem || !typeItem.colors[origIdx]) return null;
+
+      const activeFinish = typeItem.hasFinishSplit ? normalizeFinish(manageFinish) : null;
+      const scopePositions = getScopeColorIndices(typeItem, activeFinish);
+      const currentPos = scopePositions.indexOf(origIdx);
+      if (currentPos === -1) return null;
+
+      const destPos = Math.max(0, Math.min(scopePositions.length - 1, targetRank1Based - 1));
+      const colorName = typeItem.colors[origIdx].name;
+      if (destPos === currentPos) {
+        return { name: colorName, from: currentPos + 1, to: destPos + 1, changed: false };
+      }
+
+      const nextOrder = [...scopePositions];
+      const [moved] = nextOrder.splice(currentPos, 1);
+      nextOrder.splice(destPos, 0, moved);
+      reorderWithinScope(typeItem, activeFinish, nextOrder);
+      refreshAfterOrderChange();
+      return { name: colorName, from: currentPos + 1, to: destPos + 1, changed: true };
+    }
+
+    function mgrMoveColorToTop(origIdx) {
+      const result = mgrMoveColorToRank(origIdx, 1);
+      if (result && result.changed) {
+        showToast(`'${result.name}' 색상을 1위(맨 위)로 이동했습니다.`);
+      }
+    }
+
+    function openRankMoveModal(origIdx) {
+      const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+      if (!typeItem || !typeItem.colors[origIdx]) return;
+
+      const activeFinish = typeItem.hasFinishSplit ? normalizeFinish(manageFinish) : null;
+      const scopePositions = getScopeColorIndices(typeItem, activeFinish);
+      const currentPos = scopePositions.indexOf(origIdx);
+      if (currentPos === -1) return;
+
+      const total = scopePositions.length;
+      const color = typeItem.colors[origIdx];
+      rankModalOrigIdx = origIdx;
+
+      document.getElementById('rankMoveChip').style.backgroundColor = safeHex(color.hex);
+      document.getElementById('rankMoveTitle').textContent = color.name;
+      document.getElementById('rankMoveCurrent').textContent = `현재 ${currentPos + 1}위 / 전체 ${total}색`;
+
+      const input = document.getElementById('rankMoveInput');
+      input.min = '1';
+      input.max = String(total);
+      input.value = String(currentPos + 1);
+
+      const presetWrap = document.getElementById('rankMovePresets');
+      const candidates = [
+        { val: 1, label: '1위(맨위)' },
+        { val: 3, label: '3위' },
+        { val: 5, label: '5위' },
+        { val: 10, label: '10위' },
+        { val: total, label: `맨아래(${total})` }
+      ];
+      const seen = new Set();
+      presetWrap.innerHTML = candidates
+        .filter((p) => {
+          if (p.val < 1 || p.val > total || seen.has(p.val)) return false;
+          seen.add(p.val);
+          return true;
+        })
+        .map(
+          (p) =>
+            `<button type="button" onclick="applyRankMovePreset(${p.val})" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[11px] font-extrabold active:scale-95">${escapeHtml(p.label)}</button>`
+        )
+        .join('');
+
+      document.getElementById('rankMoveModal').classList.remove('hidden');
+      syncBodyScrollLock();
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 40);
+    }
+
+    function closeRankMoveModal() {
+      document.getElementById('rankMoveModal').classList.add('hidden');
+      rankModalOrigIdx = null;
+      syncBodyScrollLock();
+    }
+
+    function applyRankMovePreset(rankVal) {
+      if (rankModalOrigIdx === null) return;
+      const idx = rankModalOrigIdx;
+      closeRankMoveModal();
+      const result = mgrMoveColorToRank(idx, rankVal);
+      if (result && result.changed) {
+        showToast(`'${result.name}' 색상을 ${result.to}위로 이동했습니다.`);
+      }
+    }
+
+    function submitRankMove() {
+      if (rankModalOrigIdx === null) return;
+      const raw = document.getElementById('rankMoveInput').value.trim();
+      const parsed = parseInt(raw, 10);
+      if (Number.isNaN(parsed) || parsed < 1) {
+        showToast('1 이상의 순위 번호를 입력해 주세요.', true);
+        return;
+      }
+      const idx = rankModalOrigIdx;
+      closeRankMoveModal();
+      const result = mgrMoveColorToRank(idx, parsed);
+      if (result && result.changed) {
+        showToast(`'${result.name}' 색상을 ${result.to}위로 이동했습니다.`);
+      }
+    }
+
+    function clearDragDropIndicators() {
+      document.querySelectorAll('#manageColorList .drop-target-above, #manageColorList .drop-target-below').forEach((el) => {
+        el.classList.remove('drop-target-above', 'drop-target-below');
+      });
+    }
+
+    function cancelActiveDrag() {
+      if (!dragState) return;
+      if (dragState.rafId) {
+        cancelAnimationFrame(dragState.rafId);
+      }
+      window.removeEventListener('pointermove', dragState.onMove);
+      window.removeEventListener('pointerup', dragState.onUp);
+      window.removeEventListener('pointercancel', dragState.onCancel);
+      clearDragDropIndicators();
+      if (dragState.draggingEl) {
+        dragState.draggingEl.classList.remove('dragging-item');
+        dragState.draggingEl.style.transform = '';
+      }
+      dragState = null;
+    }
+
+    function startColorDrag(event, origIdx) {
+      if (quickOrderMode) return;
+      const keyword = (document.getElementById('mgrColorSearchInput')?.value || '').trim();
+      if (keyword) {
+        showToast('검색 중에는 드래그가 제한됩니다. 순위 숫자나 [맨위] 버튼을 사용해 주세요.', true);
+        return;
+      }
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+      const handle = event.currentTarget;
+      const cardEl = handle.closest('[data-orig-idx]');
+      const scrollEl = document.getElementById('manageScrollBody');
+      const listEl = document.getElementById('manageColorList');
+      if (!cardEl || !scrollEl || !listEl) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      cancelActiveDrag();
+
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch (_) {}
+
+      cardEl.classList.add('dragging-item');
+
+      const state = {
+        pointerId: event.pointerId,
+        origIdx,
+        draggingEl: cardEl,
+        scrollEl,
+        listEl,
+        startClientY: event.clientY,
+        lastClientY: event.clientY,
+        startScrollTop: scrollEl.scrollTop,
+        targetOrigIdx: null,
+        insertAfter: false,
+        rafId: null,
+        onMove: null,
+        onUp: null,
+        onCancel: null
+      };
+
+      function updateDragVisualAndTarget() {
+        if (!dragState) return;
+        const deltaY = state.lastClientY - state.startClientY + (scrollEl.scrollTop - state.startScrollTop);
+        state.draggingEl.style.transform = `translateY(${deltaY}px)`;
+
+        clearDragDropIndicators();
+        state.targetOrigIdx = null;
+
+        const cards = Array.from(listEl.querySelectorAll('[data-orig-idx]'));
+        for (const el of cards) {
+          if (el === state.draggingEl) continue;
+          const rect = el.getBoundingClientRect();
+          if (state.lastClientY >= rect.top && state.lastClientY <= rect.bottom) {
+            const after = state.lastClientY > rect.top + rect.height / 2;
+            state.targetOrigIdx = parseInt(el.getAttribute('data-orig-idx'), 10);
+            state.insertAfter = after;
+            el.classList.add(after ? 'drop-target-below' : 'drop-target-above');
+            break;
+          }
+        }
+      }
+
+      function autoScrollTick() {
+        if (!dragState) return;
+        const rect = scrollEl.getBoundingClientRect();
+        const edge = 64;
+        let speed = 0;
+        if (state.lastClientY < rect.top + edge) {
+          speed = -Math.ceil(((rect.top + edge - state.lastClientY) / edge) * 10);
+        } else if (state.lastClientY > rect.bottom - edge) {
+          speed = Math.ceil(((state.lastClientY - (rect.bottom - edge)) / edge) * 10);
+        }
+        if (speed !== 0) {
+          const prev = scrollEl.scrollTop;
+          scrollEl.scrollTop += speed;
+          if (scrollEl.scrollTop !== prev) {
+            updateDragVisualAndTarget();
+          }
+        }
+        state.rafId = requestAnimationFrame(autoScrollTick);
+      }
+
+      state.onMove = (moveEv) => {
+        if (!dragState || moveEv.pointerId !== state.pointerId) return;
+        moveEv.preventDefault();
+        state.lastClientY = moveEv.clientY;
+        updateDragVisualAndTarget();
+      };
+
+      state.onUp = (upEv) => {
+        if (!dragState || upEv.pointerId !== state.pointerId) return;
+        const targetIdx = state.targetOrigIdx;
+        const insertAfter = state.insertAfter;
+        const movedIdx = state.origIdx;
+        cancelActiveDrag();
+
+        if (targetIdx !== null && !Number.isNaN(targetIdx) && targetIdx !== movedIdx) {
+          const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+          if (!typeItem) return;
+          const activeFinish = typeItem.hasFinishSplit ? normalizeFinish(manageFinish) : null;
+          const scopePositions = getScopeColorIndices(typeItem, activeFinish);
+          const fromPos = scopePositions.indexOf(movedIdx);
+          if (fromPos === -1 || scopePositions.indexOf(targetIdx) === -1) return;
+
+          const movedName = typeItem.colors[movedIdx].name;
+          const nextOrder = [...scopePositions];
+          const [removed] = nextOrder.splice(fromPos, 1);
+          let insertPos = nextOrder.indexOf(targetIdx);
+          if (insertAfter) insertPos += 1;
+          nextOrder.splice(insertPos, 0, removed);
+
+          reorderWithinScope(typeItem, activeFinish, nextOrder);
+          refreshAfterOrderChange();
+          showToast(`'${movedName}' 색상을 ${insertPos + 1}위로 이동했습니다.`);
+        }
+      };
+
+      state.onCancel = (cancelEv) => {
+        if (!dragState || cancelEv.pointerId !== state.pointerId) return;
+        cancelActiveDrag();
+      };
+
+      dragState = state;
+      window.addEventListener('pointermove', state.onMove, { passive: false });
+      window.addEventListener('pointerup', state.onUp);
+      window.addEventListener('pointercancel', state.onCancel);
+      state.rafId = requestAnimationFrame(autoScrollTick);
+    }
+
+    function mgrAddColor() {
+      const typeId = document.getElementById('manageTypeSelect').value;
+      const typeItem = findTypeById(typeId);
+      if (!typeItem) {
+        showToast('색상을 추가할 줄눈 종류를 먼저 선택해 주세요.', true);
+        return;
+      }
+
+      const nameInput = document.getElementById('mgrNewColorName');
+      const hexInput = document.getElementById('mgrNewColorHex');
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        showToast('색상 이름을 입력해 주세요.', true);
+        return;
+      }
+
+      const newColor = { name, hex: safeHex(hexInput.value) };
+      if (typeItem.hasFinishSplit) {
+        newColor.finish = normalizeFinish(manageFinish);
+      }
+      typeItem.colors.push(newColor);
+      saveCatalog();
+      nameInput.value = '';
+      populateManageTypeSelect(typeId);
+      showToast(`'${name}' 색상을 추가했습니다.`);
+    }
+
+    function mgrUpdateColorName(idx, newValue) {
+      const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+      if (!typeItem || !typeItem.colors[idx]) return;
+
+      const trimmed = newValue.trim();
+      if (!trimmed) {
+        showToast('색상 이름은 비워둘 수 없습니다.', true);
+        renderManageColorList();
+        return;
+      }
+
+      const oldName = typeItem.colors[idx].name;
+      const colorFinish = typeItem.hasFinishSplit ? normalizeFinish(typeItem.colors[idx].finish) : null;
+      typeItem.colors[idx].name = trimmed;
+      saveCatalog();
+
+      Object.values(selections).forEach((sel) => {
+        const sameFinish = !typeItem.hasFinishSplit || normalizeFinish(sel.finish) === colorFinish;
+        if (sel.typeId === typeItem.id && sel.colorName === oldName && sameFinish) {
+          sel.colorName = trimmed;
+        }
+      });
+      renderSpaces();
+      showToast('색상 이름이 수정되었습니다.');
+    }
+
+    function mgrUpdateColorHex(idx, newHex) {
+      const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+      if (!typeItem || !typeItem.colors[idx]) return;
+
+      const oldName = typeItem.colors[idx].name;
+      const colorFinish = typeItem.hasFinishSplit ? normalizeFinish(typeItem.colors[idx].finish) : null;
+      const validHex = safeHex(newHex);
+      typeItem.colors[idx].hex = validHex;
+      saveCatalog();
+
+      Object.values(selections).forEach((sel) => {
+        const sameFinish = !typeItem.hasFinishSplit || normalizeFinish(sel.finish) === colorFinish;
+        if (sel.typeId === typeItem.id && sel.colorName === oldName && sameFinish) {
+          sel.colorHex = validHex;
+        }
+      });
+      renderSpaces();
+    }
+
+    function mgrMoveColor(idx, dir) {
+      const typeItem = findTypeById(document.getElementById('manageTypeSelect').value);
+      if (!typeItem || !typeItem.colors[idx]) return;
+
+      if (typeItem.hasFinishSplit) {
+        const targetFinish = normalizeFinish(typeItem.colors[idx].finish);
+        const groupIndices = typeItem.colors
+          .map((c, i) => (normalizeFinish(c.finish) === targetFinish ? i : -1))
+          .filter((i) => i !== -1);
+        const pos = groupIndices.indexOf(idx);
+        const swapPos = pos + dir;
+        if (pos === -1 || swapPos < 0 || swapPos >= groupIndices.length) return;
+        const targetIdx = groupIndices[swapPos];
+        const temp = typeItem.colors[idx];
+        typeItem.colors[idx] = typeItem.colors[targetIdx];
+        typeItem.colors[targetIdx] = temp;
+      } else {
+        const targetIdx = idx + dir;
+        if (targetIdx < 0 || targetIdx >= typeItem.colors.length) return;
+        const temp = typeItem.colors[idx];
+        typeItem.colors[idx] = typeItem.colors[targetIdx];
+        typeItem.colors[targetIdx] = temp;
+      }
+
+      saveCatalog();
+      renderManageColorList();
+      const sheetOpen = !document.getElementById('selectionSheet').classList.contains('sheet-closed');
+      if (sheetOpen && tempTypeId) {
+        renderGroutTypeGrid();
+        renderColorGrid();
+      }
+    }
+
+    function mgrDeleteColor(idx) {
+      const typeId = document.getElementById('manageTypeSelect').value;
+      const typeItem = findTypeById(typeId);
+      if (!typeItem || !typeItem.colors[idx]) return;
+
+      const targetName = typeItem.colors[idx].name;
+      openConfirmModal(
+        '색상 삭제',
+        `'${targetName}' 색상을 목록에서 삭제할까요?`,
+        () => {
+          typeItem.colors.splice(idx, 1);
+          saveCatalog();
+          populateManageTypeSelect(typeId);
+          showToast('색상을 삭제했습니다.');
+        },
+        '삭제'
+      );
+    }
+
+    function renderManageTypeList() {
+      const listEl = document.getElementById('manageTypeList');
+      if (catalog.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">등록된 줄눈 종류가 없습니다.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = catalog
+        .map((typeItem, idx) => {
+          const disableUp = idx === 0 ? 'opacity-30 pointer-events-none' : '';
+          const disableDown = idx === catalog.length - 1 ? 'opacity-30 pointer-events-none' : '';
+          const recClass = typeItem.recommended
+            ? 'bg-emerald-600 text-white'
+            : 'bg-slate-100 text-slate-500';
+          const splitClass = typeItem.hasFinishSplit
+            ? 'bg-blue-600 text-white'
+            : 'bg-slate-100 text-slate-500';
+
+          return `
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <input
+                  type="text"
+                  value="${escapeHtml(typeItem.name)}"
+                  onchange="mgrUpdateTypeName(${idx}, this.value)"
+                  class="flex-1 min-h-[40px] px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-900 min-w-0"
+                />
+                <div class="flex flex-col gap-0.5 shrink-0">
+                  <button type="button" onclick="mgrMoveType(${idx}, -1)" class="w-7 h-5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold ${disableUp}">▲</button>
+                  <button type="button" onclick="mgrMoveType(${idx}, 1)" class="w-7 h-5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold ${disableDown}">▼</button>
+                </div>
+                <button type="button" onclick="mgrDeleteType(${idx})" class="w-9 h-9 rounded-lg bg-red-50 text-red-600 text-xs font-extrabold shrink-0">✕</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                <span class="text-slate-500 font-semibold">등록 색상: ${typeItem.colors.length}종</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="mgrToggleFinishSplit(${idx})" class="px-2.5 py-1 rounded-lg font-extrabold ${splitClass}">
+                    ${typeItem.hasFinishSplit ? '무펄/펄 분류 ON' : '단일 목록'}
+                  </button>
+                  <button type="button" onclick="mgrToggleRecommended(${idx})" class="px-2.5 py-1 rounded-lg font-extrabold ${recClass}">
+                    ${typeItem.recommended ? '추천 ON' : '추천 OFF'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function mgrAddType() {
+      const input = document.getElementById('mgrNewTypeName');
+      const hasSplitCheckbox = document.getElementById('mgrNewTypeHasFinish');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('추가할 줄눈 종류 이름을 입력해 주세요.', true);
+        return;
+      }
+
+      const hasSplit = Boolean(hasSplitCheckbox && hasSplitCheckbox.checked);
+      const defaultColors = hasSplit
+        ? [
+            { name: '기본 화이트', hex: '#F5F5F5', finish: 'non_pearl' },
+            { name: '기본 화이트펄', hex: '#F2F4F7', finish: 'pearl' }
+          ]
+        : [{ name: '기본 화이트', hex: '#F5F5F5' }];
+
+      catalog.push({
+        id: generateId('type'),
+        name: name,
+        recommended: false,
+        hasFinishSplit: hasSplit,
+        colors: defaultColors
+      });
+      saveCatalog();
+      input.value = '';
+      if (hasSplitCheckbox) hasSplitCheckbox.checked = false;
+      renderManageTypeList();
+      populateManageTypeSelect();
+      showToast(`'${name}' 종류가 추가되었습니다.`);
+    }
+
+    function mgrUpdateTypeName(idx, val) {
+      if (!catalog[idx]) return;
+      const trimmed = val.trim();
+      if (!trimmed) {
+        showToast('종류 이름은 비워둘 수 없습니다.', true);
+        renderManageTypeList();
+        return;
+      }
+      catalog[idx].name = trimmed;
+      saveCatalog();
+
+      Object.values(selections).forEach((sel) => {
+        if (sel.typeId === catalog[idx].id) {
+          sel.typeName = formatSelectionTypeName(catalog[idx], sel.finish);
+        }
+      });
+      renderSpaces();
+      populateManageTypeSelect();
+      showToast('줄눈 종류 이름이 수정되었습니다.');
+    }
+
+    function mgrToggleFinishSplit(idx) {
+      const item = catalog[idx];
+      if (!item) return;
+      item.hasFinishSplit = !item.hasFinishSplit;
+      if (item.hasFinishSplit) {
+        item.colors.forEach((c) => {
+          c.finish = normalizeFinish(c.finish);
+        });
+      }
+      saveCatalog();
+      Object.values(selections).forEach((sel) => {
+        if (sel.typeId === item.id) {
+          sel.typeName = formatSelectionTypeName(item, sel.finish);
+        }
+      });
+      renderManageTypeList();
+      populateManageTypeSelect();
+      renderSpaces();
+      showToast(item.hasFinishSplit ? '액상무펄 / 펄 분류가 켜졌습니다.' : '단일 색상 목록으로 전환되었습니다.');
+    }
+
+    function mgrToggleRecommended(idx) {
+      if (!catalog[idx]) return;
+      catalog[idx].recommended = !catalog[idx].recommended;
+      saveCatalog();
+      renderManageTypeList();
+    }
+
+    function mgrMoveType(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= catalog.length) return;
+
+      const temp = catalog[idx];
+      catalog[idx] = catalog[targetIdx];
+      catalog[targetIdx] = temp;
+      saveCatalog();
+      renderManageTypeList();
+      populateManageTypeSelect();
+    }
+
+    function mgrDeleteType(idx) {
+      const target = catalog[idx];
+      if (!target) return;
+      if (catalog.length <= 1) {
+        showToast('최소 1개의 줄눈 종류는 유지해야 합니다.', true);
+        return;
+      }
+
+      openConfirmModal(
+        '줄눈 종류 삭제',
+        `'${target.name}' 종류와 내부 색상 ${target.colors.length}종을 모두 삭제할까요?`,
+        () => {
+          const removedId = target.id;
+          catalog.splice(idx, 1);
+          Object.keys(selections).forEach((spaceId) => {
+            if (selections[spaceId].typeId === removedId) {
+              delete selections[spaceId];
+            }
+          });
+          if (lastSelection && lastSelection.typeId === removedId) {
+            lastSelection = null;
+          }
+          saveCatalog();
+          renderManageTypeList();
+          populateManageTypeSelect();
+          renderSpaces();
+          showToast('줄눈 종류를 삭제했습니다.');
+        },
+        '삭제'
+      );
+    }
+
+    /* =========================================================================
+       10. JSON 백업 / 복원 기능 (색상표 + 추가 공간 + 미팅 보관함 통합)
+       ========================================================================= */
+
+    function buildBackupPayload() {
+      return JSON.stringify(
+        {
+          app: '부산딥클린_줄눈색상_미팅보관함',
+          version: 10,
+          exportedAt: new Date().toISOString(),
+          catalog: catalog,
+          customSpaces: customSpaces,
+          meetingRecords: meetingRecords
+        },
+        null,
+        2
+      );
+    }
+
+    function exportConfigJson() {
+      copyTextSafely(buildBackupPayload(), '색상표·공간·미팅 기록 전체 JSON을 복사했습니다.');
+    }
+
+    function downloadConfigJson() {
+      try {
+        const blob = new Blob([buildBackupPayload()], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `부산딥클린_줄눈색상미팅_백업_${getTodayDateString()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('백업 파일(.json) 다운로드를 시작했습니다.');
+      } catch (err) {
+        console.error('파일 다운로드 실패:', err);
+        showToast('파일 저장에 실패했습니다. [JSON 복사하기]를 이용해 주세요.', true);
+      }
+    }
+
+    function applyImportedJsonString(raw) {
+      const parsed = JSON.parse(raw);
+      let nextCatalog = null;
+      let nextSpaces = null;
+      let nextRecords = null;
+
+      if (Array.isArray(parsed)) {
+        nextCatalog = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.catalog)) {
+          nextCatalog = parsed.catalog;
+        }
+        if (Array.isArray(parsed.customSpaces)) {
+          nextSpaces = parsed.customSpaces.filter(
+            (sp) => sp && typeof sp.id === 'string' && typeof sp.name === 'string'
+          );
+        }
+        if (Array.isArray(parsed.meetingRecords)) {
+          nextRecords = parsed.meetingRecords.map(normalizeMeetingRecord).filter(Boolean);
+        }
+      }
+
+      if (nextCatalog !== null) {
+        if (!isValidCatalog(nextCatalog)) {
+          showToast('색상표 JSON 형식이 올바르지 않습니다.', true);
+          return false;
+        }
+        catalog = normalizeImportedCatalog(nextCatalog);
+        saveCatalog();
+      } else if (nextRecords === null && nextSpaces === null) {
+        showToast('올바른 백업 JSON 형식이 아닙니다.', true);
+        return false;
+      }
+
+      if (nextSpaces !== null) {
+        customSpaces = nextSpaces;
+        saveCustomSpaces();
+      }
+
+      // 미팅 기록은 기존 기록을 보존하면서 ID 기준으로 병합 (최신 수정본 우선)
+      let addedCount = 0;
+      if (nextRecords !== null && nextRecords.length > 0) {
+        const recordMap = new Map();
+        meetingRecords.forEach((r) => recordMap.set(r.id, r));
+        nextRecords.forEach((incoming) => {
+          const existing = recordMap.get(incoming.id);
+          if (!existing) {
+            recordMap.set(incoming.id, incoming);
+            addedCount += 1;
+          } else if (new Date(incoming.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
+            recordMap.set(incoming.id, incoming);
+          }
+        });
+        meetingRecords = Array.from(recordMap.values()).sort(
+          (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        );
+        saveMeetingRecords();
+      }
+
+      populateManageTypeSelect();
+      renderSpaces();
+      if (!document.getElementById('recordsModal').classList.contains('hidden')) {
+        renderRecordsList();
+      }
+      showToast(
+        addedCount > 0
+          ? `설정을 복원하고 미팅 기록 ${addedCount}건을 추가했습니다.`
+          : '백업 데이터를 성공적으로 불러왔습니다.'
+      );
+      return true;
+    }
+
+    function importConfigJson() {
+      const raw = document.getElementById('importJsonInput').value.trim();
+      if (!raw) {
+        showToast('불러올 JSON 텍스트를 붙여넣어 주세요.', true);
+        return;
+      }
+      try {
+        if (applyImportedJsonString(raw)) {
+          document.getElementById('importJsonInput').value = '';
+        }
+      } catch (err) {
+        console.error('JSON 파싱 오류:', err);
+        showToast('올바른 JSON 형식이 아닙니다.', true);
+      }
+    }
+
+    function handleImportJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          applyImportedJsonString(String(e.target.result || ''));
+        } catch (err) {
+          console.error('파일 JSON 파싱 오류:', err);
+          showToast('백업 파일을 읽을 수 없습니다. 올바른 .json 파일인지 확인해 주세요.', true);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.onerror = function () {
+        showToast('파일을 여는 중 오류가 발생했습니다.', true);
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function requestRestoreDefaults() {
+      openConfirmModal(
+        '기본 색상표 복원',
+        '수정하거나 추가한 줄눈 종류와 색상을 처음 기본값으로 되돌립니다. (보관함 기록은 유지됩니다) 계속할까요?',
+        () => {
+          catalog = deepClone(DEFAULT_CATALOG);
+          saveCatalog();
+          populateManageTypeSelect();
+          renderManageTypeList();
+          showToast('기본 색상표로 복원했습니다.');
+        },
+        '복원'
+      );
+    }
+
+    /* =========================================================================
+       11. 미리보기 생성 및 문자(SMS) / 카톡 복사 / 공유 + 자동 보관
+       ========================================================================= */
+
+    function buildPreviewMessage() {
+      const workDate = document.getElementById('workDate').value.trim();
+      const siteName = document.getElementById('siteName').value.trim();
+      const fieldMemo = document.getElementById('fieldMemo').value.trim();
+
+      const allSpaces = getAllSpaces();
+      const selectedSpaces = allSpaces.filter((sp) => Boolean(selections[sp.id]));
+
+      const lines = [];
+      lines.push('[부산딥클린 올인원 홈케어]');
+      lines.push('줄눈 시공 범위 및 색상 확인서');
+      lines.push('--------------------------');
+      if (workDate) lines.push(`시공 날짜: ${workDate}`);
+      if (siteName) lines.push(`현장명: ${siteName}`);
+      lines.push('');
+
+      lines.push(`■ 선택 시공 범위 및 색상 (총 ${selectedSpaces.length}곳)`);
+      selectedSpaces.forEach((sp, idx) => {
+        const sel = selections[sp.id];
+        lines.push(`${idx + 1}. ${sp.name}`);
+        lines.push(`   - ${sel.typeName} / ${sel.colorName}`);
+        if (sel.memo) {
+          lines.push(`   - 메모: ${sel.memo}`);
+        }
+      });
+
+      if (fieldMemo) {
+        lines.push('');
+        lines.push('■ 미팅 특이사항');
+        lines.push(fieldMemo);
+      }
+
+      // 안내 문구 옵션 (아스팍샤인 선택 시 건조 안내 자동 포함)
+      const guides = [];
+      const hasAspak = selectedSpaces.some((sp) => {
+        const sel = selections[sp.id];
+        return sel && isAspakType(sel.typeId, sel.typeName);
+      });
+
+      if (hasAspak || document.getElementById('optDryGuide').checked) {
+        guides.push('• 시공 후 가벼운 보행(1차 경화) 1시간 이후, 물 사용 3시간 이후 가능합니다. (계절·실내 온도 및 겨울철 외풍을 감안해 당일 반나절~하루 여유 건조 권장, 완전 경화 7~10일)');
+      }
+      if (document.getElementById('optCareGuide').checked) {
+        guides.push('• 관리 시 중성세제와 부드러운 스펀지를 사용해 주세요.');
+      }
+      if (document.getElementById('optSiliconeGuide').checked) {
+        guides.push('• 실리콘 오염방지(실오방)는 기본 비권장 원칙이며, 고객 요청 시에만 별도 상담 진행됩니다.');
+      }
+
+      if (guides.length > 0) {
+        lines.push('');
+        lines.push('■ 안내 사항');
+        guides.forEach((g) => lines.push(g));
+      }
+
+      lines.push('');
+      lines.push('미팅 시 선택하신 시공 범위와 색상으로 진행해 드립니다. 변동 사항이 있으면 언제든 말씀해 주세요!');
+
+      return lines.join('\n');
+    }
+
+    function openPreviewModal() {
+      const allSpaces = getAllSpaces();
+      const selectedSpaces = allSpaces.filter((sp) => Boolean(selections[sp.id]));
+      if (selectedSpaces.length === 0) {
+        showToast('먼저 시공 공간을 1곳 이상 선택해 주세요.', true);
+        return;
+      }
+
+      document.getElementById('previewTextarea').value = buildPreviewMessage();
+      updateEditingBanner();
+      document.getElementById('previewModal').classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+
+    function closePreviewModal() {
+      document.getElementById('previewModal').classList.add('hidden');
+      syncBodyScrollLock();
+    }
+
+    function maybeAutoArchive() {
+      const autoEl = document.getElementById('optAutoArchive');
+      if (autoEl && autoEl.checked) {
+        saveCurrentMeetingRecord({ quiet: true });
+      }
+    }
+
+    /** iOS / Android 자동 판별 SMS 문자 앱 실행 */
+    function sendSMS() {
+      const body = document.getElementById('previewTextarea').value;
+      if (!body.trim()) {
+        showToast('전송할 내용이 없습니다.', true);
+        return;
+      }
+
+      maybeAutoArchive();
+
+      const rawPhone = document.getElementById('customerPhone').value;
+      const phone = rawPhone.replace(/[^0-9]/g, '');
+      const isIOS =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const separator = isIOS ? '&' : '?';
+      const smsUri = `sms:${phone}${separator}body=${encodeURIComponent(body)}`;
+
+      try {
+        const link = document.createElement('a');
+        link.href = smsUri;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        const archived = document.getElementById('optAutoArchive').checked;
+        showToast(archived ? '보관함에 저장하고 문자 앱을 실행합니다.' : '문자 앱을 실행합니다.');
+      } catch (err) {
+        console.error('SMS 실행 실패:', err);
+        copyTextSafely(body, '문자 앱을 열 수 없어 내용을 복사했습니다. 직접 붙여넣기 해 주세요.');
+      }
+    }
+
+    function copyPreviewText() {
+      const text = document.getElementById('previewTextarea').value;
+      if (!text.trim()) {
+        showToast('복사할 내용이 없습니다.', true);
+        return;
+      }
+      maybeAutoArchive();
+      const archived = document.getElementById('optAutoArchive').checked;
+      copyTextSafely(
+        text,
+        archived
+          ? '보관함에 저장하고 복사했습니다. 카톡·문자에 붙여넣기 하세요!'
+          : '색상 확인서가 복사되었습니다. 카톡·문자에 붙여넣기 하세요!'
+      );
+    }
+
+    function shareNative() {
+      const text = document.getElementById('previewTextarea').value;
+      if (!text.trim()) {
+        showToast('공유할 내용이 없습니다.', true);
+        return;
+      }
+
+      maybeAutoArchive();
+
+      if (navigator.share) {
+        navigator
+          .share({
+            title: '부산딥클린 줄눈 색상 확인서',
+            text: text
+          })
+          .catch((err) => {
+            if (err && err.name !== 'AbortError') {
+              console.warn('공유 실패, 복사로 대체:', err);
+              copyTextSafely(text, '공유 창을 열 수 없어 내용을 복사했습니다.');
+            }
+          });
+      } else {
+        copyTextSafely(text, '이 환경은 직접 공유를 지원하지 않아 텍스트로 복사했습니다.');
+      }
+    }
+
+    /* =========================================================================
+       12. 선택 내용 초기화 (색상표·추가 공간·보관함 기록은 유지)
+       ========================================================================= */
+
+    function resetEditorFields() {
+      selections = {};
+      lastSelection = null;
+      currentEditingRecordId = null;
+      document.getElementById('workDate').value = getTodayDateString();
+      document.getElementById('siteName').value = '';
+      document.getElementById('customerPhone').value = '';
+      document.getElementById('fieldMemo').value = '';
+      document.getElementById('optDryGuide').checked = true;
+      document.getElementById('optCareGuide').checked = false;
+      document.getElementById('optSiliconeGuide').checked = false;
+      updateBasicSummary();
+      updateEditingBanner();
+      renderSpaces();
+    }
+
+    function requestReset() {
+      openConfirmModal(
+        '선택 내용 초기화',
+        '현재 입력한 현장 정보와 공간 선택 내역을 모두 비울까요? (편집한 색상표와 보관함 기록은 유지됩니다)',
+        () => {
+          resetEditorFields();
+          showToast('선택 내역이 초기화되었습니다.');
+        },
+        '초기화'
+      );
+    }
+
+    /* =========================================================================
+       13. 앱 초기화 및 전역 키보드 이벤트
+       ========================================================================= */
+
+    function initApp() {
+      try {
+        loadCatalog();
+        loadCustomSpaces();
+        loadMeetingRecords();
+        document.getElementById('workDate').value = getTodayDateString();
+        updateBasicSummary();
+        updateRecordCountUI();
+        updateEditingBanner();
+        renderSpaces();
+
+        // ESC 키로 열린 모달 닫기
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!document.getElementById('rankMoveModal').classList.contains('hidden')) {
+              closeRankMoveModal();
+            } else if (!document.getElementById('confirmModal').classList.contains('hidden')) {
+              closeConfirmModal();
+            } else if (!document.getElementById('previewModal').classList.contains('hidden')) {
+              closePreviewModal();
+            } else if (!document.getElementById('recordsModal').classList.contains('hidden')) {
+              closeRecordsModal();
+            } else if (!document.getElementById('manageModal').classList.contains('hidden')) {
+              closeManageModal();
+            } else if (!document.getElementById('selectionSheet').classList.contains('sheet-closed')) {
+              closeSelectionSheet();
+            }
+          }
+        });
+      } catch (err) {
+        console.error('앱 초기화 오류:', err);
+        showToast('초기화 중 오류가 발생했습니다. 새로고침 해 주세요.', true);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
